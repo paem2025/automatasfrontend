@@ -261,7 +261,7 @@ function defaultProtocolTransitions(
     {
       from: "p1",
       symbol: `PUERTO_${packet.destinationPort || "SIN_DATO"}`,
-      to: `p${detectedProtocol.toUpperCase()}`,
+      to: `p${normalizeProtocolState(detectedProtocol)}`,
       status: "ok"
     }
   ];
@@ -274,6 +274,8 @@ function detectApplicationProtocol(packet: PacketConfig): string {
 
   const port = Number(packet.destinationPort);
   const tcpMap: Record<number, string> = {
+    20: "FTP-DATA",
+    21: "FTP",
     22: "SSH",
     25: "SMTP",
     53: "DNS",
@@ -287,6 +289,7 @@ function detectApplicationProtocol(packet: PacketConfig): string {
     53: "DNS",
     67: "DHCP",
     68: "DHCP",
+    69: "TFTP",
     123: "NTP"
   };
 
@@ -299,6 +302,15 @@ function detectApplicationProtocol(packet: PacketConfig): string {
   }
 
   return `${packet.transport} puerto ${packet.destinationPort || "desconocido"}`;
+}
+
+function normalizeProtocolState(protocol: string): string {
+  const normalized = protocol
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+
+  return normalized || "UNKNOWN_PROTOCOL";
 }
 
 async function mockSimulation(request: SimulationRequest): Promise<SimulationResponse> {
