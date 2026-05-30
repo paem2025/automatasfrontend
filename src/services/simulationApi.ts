@@ -1,0 +1,398 @@
+import { canonicalPath } from "../data/defaultConfig";
+import {
+  AutomataTransition,
+  PacketConfig,
+  SimulationRequest,
+  SimulationResponse,
+  SimulationStep,
+  StepStatus
+} from "../types/simulation";
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080";
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
+
+export async function simulatePacket(request: SimulationRequest): Promise<SimulationResponse> {
+  if (USE_MOCK) {
+    return mockSimulation(request);
+  }
+
+  const response = await fetch(`${API_BASE_URL}/api/simulate`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(request)
+  });
+
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) {
+    const message = extractErrorMessage(payload) ?? `Error HTTP ${response.status}`;
+    throw new Error(message);
+  }
+
+  return normalizeSimulationResponse(payload, request);
+}
+
+function extractErrorMessage(payload: unknown): string | null {
+  const record = asRecord(payload);
+  if (!record) {
+    return null;
+  }
+
+  if (typeof record.message === "string") {
+    return record.message;
+  }
+
+  if (typeof record.error === "string") {
+    return record.error;
+  }
+
+  return null;
+}
+
+function normalizeSimulationResponse(
+  payload: unknown,
+  request: SimulationRequest
+): SimulationResponse {
+  const record = asRecord(payload);
+  if (!record) {
+    throw new Error("El backend devolvio una respuesta invalida.");
+  }
+
+  const deliveredRaw =
+    record.delivered ?? record.success ?? record.packetDelivered ?? record.packet_delivered;
+  const delivered = Boolean(deliveredRaw);
+
+  const reachedPath =
+    readStringArray(
+      record.reachedPath ?? record.reached_path ?? record.pathReached ?? record.path_reached
+    ) ?? (delivered ? canonicalPath : ["PC1"]);
+
+  const fullPath =
+    readStringArray(record.fullPath ?? record.full_path ?? record.path ?? record.expectedPath) ??
+    canonicalPath;
+
+  const resultLabel =
+    readString(record.resultLabel ?? record.result ?? record.status) ??
+    (delivered ? "Paquete entregado correctamente" : "Paquete descartado");
+
+  const detectedProtocol =
+    readString(record.detectedProtocol ?? record.protocol ?? record.applicationProtocol) ??
+    detectApplicationProtocol(request.packet);
+
+  const reason =
+    readString(record.reason ?? record.motivo ?? record.message) ??
+    (delivered
+      ? "El paquete recorrio toda la topologia y alcanzo PC2."
+      : "El backend indico que el paquete no pudo ser entregado.");
+
+  const steps = readSteps(record.steps) ?? defaultSteps(request, delivered, reason);
+
+  const networkAutomataTrace =
+    readTransitions(record.networkAutomataTrace ?? record.network_automata_trace) ??
+    defaultNetworkTransitions(delivered);
+
+  const protocolAutomataTrace =
+    readTransitions(record.protocolAutomataTrace ?? record.protocol_automata_trace) ??
+    defaultProtocolTransitions(request.packet, detectedProtocol);
+
+  return {
+    delivered,
+    resultLabel,
+    reachedPath,
+    fullPath,
+    detectedProtocol,
+    reason,
+    steps,
+    networkAutomataTrace,
+    protocolAutomataTrace
+  };
+}
+
+function readSteps(value: unknown): SimulationStep[] | null {
+  if (!Array.isArray(value)) {
+    return null;
+  }
+
+  const steps = value
+    .map((item): SimulationStep | null => {
+      if (typeof item === "string") {
+        return { description: item, status: "info" };
+      }
+
+      const record = asRecord(item);
+      if (!record) {
+        return null;
+      }
+
+      const description =
+        readString(record.description ?? record.label ?? record.text ?? record.step) ?? null;
+
+      if (!description) {
+        return null;
+      }
+
+      return {
+        description,
+        status: coerceStepStatus(readString(record.status) ?? "info")
+      };
+    })
+    .filter((item): item is SimulationStep => item !== null);
+
+  return steps.length > 0 ? steps : null;
+}
+
+function readTransitions(value: unknown): AutomataTransition[] | null {
+  if (!Array.isArray(value)) {
+    return null;
+  }
+
+  const transitions = value
+    .map((item): AutomataTransition | null => {
+      const record = asRecord(item);
+      if (!record) {
+        return null;
+      }
+
+      const from = readString(record.from ?? record.origin ?? record.stateFrom);
+      const to = readString(record.to ?? record.destination ?? record.stateTo);
+      const symbol = readString(record.symbol ?? record.input ?? record.event);
+      if (!from || !to || !symbol) {
+        return null;
+      }
+
+      const statusValue = readString(record.status) ?? "neutral";
+      const status = statusValue === "ok" || statusValue === "error" ? statusValue : "neutral";
+
+      return {
+        from,
+        to,
+        symbol,
+        status
+      };
+    })
+    .filter((item): item is AutomataTransition => item !== null);
+
+  return transitions.length > 0 ? transitions : null;
+}
+
+function coerceStepStatus(value: string): StepStatus {
+  if (value === "ok" || value === "warn" || value === "error" || value === "info") {
+    return value;
+  }
+
+  return "info";
+}
+
+function readString(value: unknown): string | null {
+  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
+}
+
+function readStringArray(value: unknown): string[] | null {
+  if (!Array.isArray(value)) {
+    return null;
+  }
+
+  const output = value.filter((item): item is string => typeof item === "string" && item.length > 0);
+  return output.length > 0 ? output : null;
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+
+  return value as Record<string, unknown>;
+}
+
+function defaultSteps(request: SimulationRequest, delivered: boolean, reason: string): SimulationStep[] {
+  const protocol = detectApplicationProtocol(request.packet);
+  if (delivered) {
+    return [
+      { description: "1. PC1 valida su direccion IP.", status: "ok" },
+      { description: "2. PC1 valida su mascara.", status: "ok" },
+      { description: "3. PC1 detecta que PC2 esta en otra red.", status: "ok" },
+      { description: "4. PC1 envia el paquete al gateway.", status: "ok" },
+      { description: "5. Router1 busca una ruta hacia la red destino.", status: "ok" },
+      { description: "6. Router1 reenvia el paquete.", status: "ok" },
+      { description: "7. PC2 recibe el paquete.", status: "ok" },
+      { description: `8. Se detecta el protocolo ${protocol}.`, status: "ok" }
+    ];
+  }
+
+  return [
+    { description: "1. PC1 valida su IP de origen.", status: "ok" },
+    { description: "2. PC1 valida su mascara de red.", status: "ok" },
+    { description: "3. PC1 intenta enrutar el paquete.", status: "info" },
+    { description: `4. Error detectado: ${reason}`, status: "error" }
+  ];
+}
+
+function defaultNetworkTransitions(delivered: boolean): AutomataTransition[] {
+  if (delivered) {
+    return [
+      { from: "q0", symbol: "IP_ORIGEN_OK", to: "q1", status: "ok" },
+      { from: "q1", symbol: "IP_DESTINO_OK", to: "q2", status: "ok" },
+      { from: "q2", symbol: "MASCARA_OK", to: "q3", status: "ok" },
+      { from: "q3", symbol: "DISTINTA_RED", to: "q4", status: "ok" },
+      { from: "q4", symbol: "GATEWAY_OK", to: "q5", status: "ok" },
+      { from: "q5", symbol: "RUTA_OK", to: "q6", status: "ok" },
+      { from: "q6", symbol: "DESTINO_ALCANZADO", to: "qFinal", status: "ok" }
+    ];
+  }
+
+  return [
+    { from: "q0", symbol: "IP_ORIGEN_OK", to: "q1", status: "ok" },
+    { from: "q1", symbol: "MASCARA_OK", to: "q2", status: "ok" },
+    { from: "q2", symbol: "GATEWAY_INVALIDO", to: "qError", status: "error" }
+  ];
+}
+
+function defaultProtocolTransitions(
+  packet: PacketConfig,
+  detectedProtocol: string
+): AutomataTransition[] {
+  if (packet.transport === "ICMP") {
+    return [{ from: "p0", symbol: "ICMP", to: "pICMP", status: "ok" }];
+  }
+
+  return [
+    { from: "p0", symbol: packet.transport, to: "p1", status: "ok" },
+    {
+      from: "p1",
+      symbol: `PUERTO_${packet.destinationPort || "SIN_DATO"}`,
+      to: `p${detectedProtocol.toUpperCase()}`,
+      status: "ok"
+    }
+  ];
+}
+
+function detectApplicationProtocol(packet: PacketConfig): string {
+  if (packet.transport === "ICMP") {
+    return "ICMP";
+  }
+
+  const port = Number(packet.destinationPort);
+  const tcpMap: Record<number, string> = {
+    22: "SSH",
+    25: "SMTP",
+    53: "DNS",
+    80: "HTTP",
+    110: "POP3",
+    143: "IMAP",
+    443: "HTTPS"
+  };
+
+  const udpMap: Record<number, string> = {
+    53: "DNS",
+    67: "DHCP",
+    68: "DHCP",
+    123: "NTP"
+  };
+
+  if (packet.transport === "TCP" && tcpMap[port]) {
+    return tcpMap[port];
+  }
+
+  if (packet.transport === "UDP" && udpMap[port]) {
+    return udpMap[port];
+  }
+
+  return `${packet.transport} puerto ${packet.destinationPort || "desconocido"}`;
+}
+
+async function mockSimulation(request: SimulationRequest): Promise<SimulationResponse> {
+  await wait(650);
+
+  const pc1Ip = parseIpv4(request.pc1.ip);
+  const pc1Mask = parseIpv4(request.pc1.mask);
+  const pc1Gw = parseIpv4(request.pc1.gateway);
+
+  if (!pc1Ip || !pc1Mask || !pc1Gw) {
+    return droppedMockResponse(
+      request,
+      "IP, mascara o gateway de PC1 no tienen formato valido.",
+      ["PC1"]
+    );
+  }
+
+  if (!isSameNetwork(pc1Ip, pc1Gw, pc1Mask)) {
+    return droppedMockResponse(
+      request,
+      "El gateway configurado en PC1 no pertenece a la misma red que PC1.",
+      ["PC1"]
+    );
+  }
+
+  if (request.pc1.gateway !== request.router.eth0.ip) {
+    return droppedMockResponse(
+      request,
+      "PC1 envia al gateway, pero Router1 no coincide con esa direccion.",
+      ["PC1", "Switch1"]
+    );
+  }
+
+  if (request.pc2.gateway !== request.router.eth1.ip) {
+    return droppedMockResponse(
+      request,
+      "Router1 no encuentra retorno valido hacia la puerta de enlace de PC2.",
+      ["PC1", "Switch1", "Router1"]
+    );
+  }
+
+  const protocol = detectApplicationProtocol(request.packet);
+  return {
+    delivered: true,
+    resultLabel: "Paquete entregado correctamente",
+    reachedPath: canonicalPath,
+    fullPath: canonicalPath,
+    detectedProtocol: protocol,
+    reason: `Transporte ${request.packet.transport} con puerto ${request.packet.destinationPort} corresponde a ${protocol}.`,
+    steps: defaultSteps(request, true, ""),
+    networkAutomataTrace: defaultNetworkTransitions(true),
+    protocolAutomataTrace: defaultProtocolTransitions(request.packet, protocol)
+  };
+}
+
+function droppedMockResponse(
+  request: SimulationRequest,
+  reason: string,
+  reachedPath: string[]
+): SimulationResponse {
+  const protocol = detectApplicationProtocol(request.packet);
+  return {
+    delivered: false,
+    resultLabel: "Paquete descartado",
+    reachedPath,
+    fullPath: canonicalPath,
+    detectedProtocol: protocol,
+    reason,
+    steps: defaultSteps(request, false, reason),
+    networkAutomataTrace: defaultNetworkTransitions(false),
+    protocolAutomataTrace: defaultProtocolTransitions(request.packet, protocol)
+  };
+}
+
+function parseIpv4(value: string): number[] | null {
+  const parts = value.split(".");
+  if (parts.length !== 4) {
+    return null;
+  }
+
+  const octets = parts.map((part) => Number(part));
+  if (octets.some((octet) => Number.isNaN(octet) || octet < 0 || octet > 255)) {
+    return null;
+  }
+
+  return octets;
+}
+
+function isSameNetwork(ipA: number[], ipB: number[], mask: number[]): boolean {
+  return ipA.every((octet, index) => (octet & mask[index]) === (ipB[index] & mask[index]));
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
