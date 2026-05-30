@@ -89,6 +89,43 @@ function describeNetworkTransition(transition: AutomataTransition): string {
 }
 
 function describeProtocolTransition(transition: AutomataTransition): string {
+  const protocolStepExplanations: Record<string, string> = {
+    PRECHECK_FAILED: "La simulacion detecto una inconsistencia previa al envio del paquete.",
+    FRAME_READY: "La trama Ethernet se prepara para salir desde PC1.",
+    ARP_REQUEST_GATEWAY: "PC1 emite ARP para resolver la MAC del gateway.",
+    ARP_REPLY_GATEWAY: "El gateway responde ARP y se aprende su direccion MAC.",
+    ARP_TIMEOUT_GATEWAY: "No hubo respuesta ARP del gateway; el envio se aborta.",
+    TCP_SYN: "Inicio del three-way handshake TCP con un segmento SYN.",
+    TCP_SYN_ACK: "El extremo remoto responde con SYN-ACK.",
+    TCP_ACK: "PC1 confirma con ACK y la sesion TCP queda establecida.",
+    TCP_TIMEOUT: "No llego SYN-ACK dentro de tiempo; la sesion TCP falla.",
+    TCP_FIN: "Se inicia el cierre ordenado de la sesion TCP.",
+    TCP_FIN_ACK: "La sesion TCP se cierra de forma controlada.",
+    UDP_DATAGRAM_OUT: "Se envia un datagrama UDP sin handshake previo.",
+    DNS_QUERY: "Se lanza una consulta DNS al servidor configurado.",
+    DNS_RESPONSE: "Llega una respuesta DNS valida.",
+    DNS_TIMEOUT: "La consulta DNS expiro sin respuesta.",
+    DHCP_DISCOVER: "El host solicita configuracion via DHCP (DISCOVER).",
+    DHCP_OFFER: "Un servidor DHCP ofrece parametros de red.",
+    DHCP_REQUEST: "El cliente solicita formalmente la oferta recibida.",
+    DHCP_ACK: "El servidor confirma la concesion DHCP (ACK).",
+    DHCP_TIMEOUT: "No se completo el intercambio DHCP.",
+    ICMP_ECHO_REQUEST: "Se envia un ICMP Echo Request (ping).",
+    ICMP_ECHO_REPLY: "Se recibe ICMP Echo Reply desde destino.",
+    ICMP_DESTINATION_UNREACHABLE: "Un nodo reporta destino inalcanzable via ICMP.",
+    ICMP_TIME_EXCEEDED: "Un nodo reporta tiempo de vida agotado via ICMP."
+  };
+
+  const mapped = protocolStepExplanations[transition.symbol];
+  if (mapped) {
+    return mapped;
+  }
+
+  if (transition.symbol.startsWith("APP_")) {
+    const appLabel = transition.symbol.replace("APP_", "").replace(/_/g, " ");
+    return `La sesion se asocia al protocolo de aplicacion ${appLabel}.`;
+  }
+
   if (transition.symbol === "TCP") {
     return "Se identifica que el paquete usa transporte TCP.";
   }
