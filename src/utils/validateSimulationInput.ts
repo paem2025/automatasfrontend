@@ -111,6 +111,10 @@ function parseIPv4(value: string): Octets | null {
     return null;
   }
 
+  if (parts.some((part) => !/^\d+$/.test(part))) {
+    return null;
+  }
+
   const octets = parts.map((part) => Number(part));
   if (octets.some((octet, index) => Number.isNaN(octet) || octet < 0 || octet > 255 || parts[index] === "")) {
     return null;

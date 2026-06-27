@@ -679,6 +679,10 @@ function parseIpv4(value: string): number[] | null {
     return null;
   }
 
+  if (parts.some((part) => !/^\d+$/.test(part))) {
+    return null;
+  }
+
   const octets = parts.map((part) => Number(part));
   if (octets.some((octet) => Number.isNaN(octet) || octet < 0 || octet > 255)) {
     return null;
