@@ -1,7 +1,8 @@
 import { PcConfig, RouterConfig } from "../types/simulation";
-import DeviceCard from "./DeviceCard";
+import { formatDeviceName, formatNetworkPath } from "../utils/displayLabels";
+import TarjetaDispositivo from "./TarjetaDispositivo";
 
-interface NetworkDiagramProps {
+interface DiagramaRedProps {
   pc1: PcConfig;
   pc2: PcConfig;
   router: RouterConfig;
@@ -14,7 +15,7 @@ interface NetworkDiagramProps {
   playbackComplete: boolean;
 }
 
-export default function NetworkDiagram({
+export default function DiagramaRed({
   pc1,
   pc2,
   router,
@@ -25,34 +26,34 @@ export default function NetworkDiagram({
   packetNode,
   activeLinkIndex,
   playbackComplete
-}: NetworkDiagramProps) {
+}: DiagramaRedProps) {
   const hasResult = delivered !== null;
   const lastReached = reachedPath[reachedPath.length - 1];
 
   const deviceMeta: Record<string, { title: string; lines: string[]; deviceType: "pc" | "switch" | "router" }> = {
     PC1: {
-      title: "PC1",
-      lines: [pc1.ip, `Mask: ${pc1.mask}`, `GW: ${pc1.gateway}`],
+      title: formatDeviceName("PC1"),
+      lines: [pc1.ip, `Mascara: ${pc1.mask}`, `Puerta enlace: ${pc1.gateway}`],
       deviceType: "pc"
     },
     Switch1: {
-      title: "Switch1",
-      lines: ["L2 bridge", "VLAN default"],
+      title: formatDeviceName("Switch1"),
+      lines: ["Conmutacion L2", "VLAN predeterminada"],
       deviceType: "switch"
     },
     Router1: {
-      title: "Router1",
+      title: formatDeviceName("Router1"),
       lines: [`eth0: ${router.eth0.ip}`, `eth1: ${router.eth1.ip}`],
       deviceType: "router"
     },
     Switch2: {
-      title: "Switch2",
-      lines: ["L2 bridge", "VLAN default"],
+      title: formatDeviceName("Switch2"),
+      lines: ["Conmutacion L2", "VLAN predeterminada"],
       deviceType: "switch"
     },
     PC2: {
-      title: "PC2",
-      lines: [pc2.ip, `Mask: ${pc2.mask}`, `GW: ${pc2.gateway}`],
+      title: formatDeviceName("PC2"),
+      lines: [pc2.ip, `Mascara: ${pc2.mask}`, `Puerta enlace: ${pc2.gateway}`],
       deviceType: "pc"
     }
   };
@@ -116,7 +117,7 @@ export default function NetworkDiagram({
     <section className="panel diagram-panel">
       <header className="panel-header">
         <h2>Topologia</h2>
-        <p>PC1 -&gt; Switch1 -&gt; Router1 -&gt; Switch2 -&gt; PC2</p>
+        <p>{formatNetworkPath(path)}</p>
         <div className="diagram-legend">
           <span className="legend-item legend-ok">Ruta validada</span>
           <span className="legend-item legend-active">Dato en transito</span>
@@ -131,7 +132,7 @@ export default function NetworkDiagram({
 
           return (
             <div className="diagram-node" key={node}>
-              <DeviceCard
+              <TarjetaDispositivo
                 title={current.title}
                 lines={current.lines}
                 status={nodeStatus(node, index)}

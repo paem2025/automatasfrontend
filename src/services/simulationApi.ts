@@ -1,5 +1,7 @@
-import { canonicalPath } from "../data/defaultConfig";
+import axios from "axios";
+import { canonicalPath } from "../data/configuracionPredeterminada";
 import {
+  AutomataDefinition,
   AutomataTransition,
   PacketConfig,
   SimulationRequest,
@@ -7,6 +9,7 @@ import {
   SimulationStep,
   StepStatus
 } from "../types/simulation";
+import { formatProtocolName } from "../utils/displayLabels";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080";
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
@@ -16,21 +19,17 @@ export async function simulatePacket(request: SimulationRequest): Promise<Simula
     return mockSimulation(request);
   }
 
-  const response = await fetch(`${API_BASE_URL}/api/simulate`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify(request)
-  });
+  try {
+    const response = await axios.post<unknown>(`${API_BASE_URL}/api/simulate`, request);
+    return normalizeSimulationResponse(response.data, request);
+  } catch (error) {
+    if (!axios.isAxiosError(error)) {
+      throw error;
+    }
 
-  const payload = await response.json().catch(() => null);
-  if (!response.ok) {
-    const message = extractErrorMessage(payload) ?? `Error HTTP ${response.status}`;
+    const message = extractErrorMessage(error.response?.data) ?? error.message ?? "No se pudo conectar con el backend.";
     throw new Error(message);
   }
-
-  return normalizeSimulationResponse(payload, request);
 }
 
 function extractErrorMessage(payload: unknown): string | null {
@@ -56,7 +55,7 @@ function normalizeSimulationResponse(
 ): SimulationResponse {
   const record = asRecord(payload);
   if (!record) {
-    throw new Error("El backend devolvio una respuesta invalida.");
+    throw new Error("El servicio devolvio una respuesta invalida.");
   }
 
   const deliveredRaw =
@@ -84,7 +83,7 @@ function normalizeSimulationResponse(
     readString(record.reason ?? record.motivo ?? record.message) ??
     (delivered
       ? "El paquete recorrio toda la topologia y alcanzo PC2."
-      : "El backend indico que el paquete no pudo ser entregado.");
+      : "El servicio indico que el paquete no pudo ser entregado.");
 
   const steps = readSteps(record.steps) ?? defaultSteps(request, delivered, reason);
 
@@ -104,8 +103,65 @@ function normalizeSimulationResponse(
     detectedProtocol,
     reason,
     steps,
+    networkAutomata: readAutomataDefinition(record.networkAutomata ?? record.network_automata),
     networkAutomataTrace,
+    protocolAutomata: readAutomataDefinition(record.protocolAutomata ?? record.protocol_automata),
     protocolAutomataTrace
+  };
+}
+
+function readAutomataDefinition(value: unknown): AutomataDefinition | undefined {
+  const record = asRecord(value);
+  if (!record) {
+    return undefined;
+  }
+
+  const id = readString(record.id) ?? "automata";
+  const name = readString(record.name) ?? id;
+  const states = readStringArray(record.states);
+  const alphabet = readStringArray(record.alphabet);
+  const initialState = readString(record.initialState ?? record.initial_state);
+  const finalStates = readStringArray(record.finalStates ?? record.final_states);
+
+  if (!states || !alphabet || !initialState || !finalStates) {
+    return undefined;
+  }
+
+  const transitionsValue = record.transitions;
+  if (!Array.isArray(transitionsValue)) {
+    return undefined;
+  }
+
+  const transitions = transitionsValue
+    .map((item) => {
+      const transition = asRecord(item);
+      if (!transition) {
+        return null;
+      }
+
+      const from = readString(transition.from);
+      const symbol = readString(transition.symbol);
+      const to = readString(transition.to);
+      if (!from || !symbol || !to) {
+        return null;
+      }
+
+      return { from, symbol, to };
+    })
+    .filter((item): item is { from: string; symbol: string; to: string } => item !== null);
+
+  if (transitions.length === 0) {
+    return undefined;
+  }
+
+  return {
+    id,
+    name,
+    states,
+    alphabet,
+    initialState,
+    finalStates,
+    transitions
   };
 }
 
@@ -212,11 +268,11 @@ function defaultSteps(request: SimulationRequest, delivered: boolean, reason: st
       { description: "1. PC1 valida su direccion IP.", status: "ok" },
       { description: "2. PC1 valida su mascara.", status: "ok" },
       { description: "3. PC1 detecta que PC2 esta en otra red.", status: "ok" },
-      { description: "4. PC1 envia el paquete al gateway.", status: "ok" },
-      { description: "5. Router1 busca una ruta hacia la red destino.", status: "ok" },
-      { description: "6. Router1 reenvia el paquete.", status: "ok" },
+      { description: "4. PC1 envia el paquete a la puerta de enlace.", status: "ok" },
+      { description: "5. El enrutador busca una ruta hacia la red destino.", status: "ok" },
+      { description: "6. El enrutador reenvia el paquete.", status: "ok" },
       { description: "7. PC2 recibe el paquete.", status: "ok" },
-      { description: `8. Se detecta el protocolo ${protocol}.`, status: "ok" }
+      { description: `8. Se detecta el protocolo ${formatProtocolName(protocol)}.`, status: "ok" }
     ];
   }
 
@@ -243,8 +299,10 @@ function defaultNetworkTransitions(delivered: boolean): AutomataTransition[] {
 
   return [
     { from: "q0", symbol: "IP_ORIGEN_OK", to: "q1", status: "ok" },
-    { from: "q1", symbol: "MASCARA_OK", to: "q2", status: "ok" },
-    { from: "q2", symbol: "GATEWAY_INVALIDO", to: "qError", status: "error" }
+    { from: "q1", symbol: "IP_DESTINO_OK", to: "q2", status: "ok" },
+    { from: "q2", symbol: "MASCARA_OK", to: "q3", status: "ok" },
+    { from: "q3", symbol: "DISTINTA_RED", to: "q4", status: "ok" },
+    { from: "q4", symbol: "GATEWAY_FUERA_DE_RED", to: "qError", status: "error" }
   ];
 }
 
@@ -334,7 +392,7 @@ async function mockSimulation(request: SimulationRequest): Promise<SimulationRes
   if (!pc1Ip || !pc1Mask || !pc1Gw) {
     return droppedMockResponse(
       request,
-      "IP, mascara o gateway de PC1 no tienen formato valido.",
+      "IP, mascara o puerta de enlace de PC1 no tienen formato valido.",
       ["PC1"]
     );
   }
@@ -342,7 +400,7 @@ async function mockSimulation(request: SimulationRequest): Promise<SimulationRes
   if (!isSameNetwork(pc1Ip, pc1Gw, pc1Mask)) {
     return droppedMockResponse(
       request,
-      "El gateway configurado en PC1 no pertenece a la misma red que PC1.",
+      "La puerta de enlace configurada en PC1 no pertenece a la misma red que PC1.",
       ["PC1"]
     );
   }
@@ -350,7 +408,7 @@ async function mockSimulation(request: SimulationRequest): Promise<SimulationRes
   if (request.pc1.gateway !== request.router.eth0.ip) {
     return droppedMockResponse(
       request,
-      "PC1 envia al gateway, pero Router1 no coincide con esa direccion.",
+      "PC1 envia a la puerta de enlace, pero el enrutador no coincide con esa direccion.",
       ["PC1", "Switch1"]
     );
   }
@@ -358,7 +416,7 @@ async function mockSimulation(request: SimulationRequest): Promise<SimulationRes
   if (request.pc2.gateway !== request.router.eth1.ip) {
     return droppedMockResponse(
       request,
-      "Router1 no encuentra retorno valido hacia la puerta de enlace de PC2.",
+      "El enrutador no encuentra retorno valido hacia la puerta de enlace de PC2.",
       ["PC1", "Switch1", "Router1"]
     );
   }
@@ -370,9 +428,13 @@ async function mockSimulation(request: SimulationRequest): Promise<SimulationRes
     reachedPath: canonicalPath,
     fullPath: canonicalPath,
     detectedProtocol: protocol,
-    reason: `Transporte ${request.packet.transport} con puerto ${request.packet.destinationPort} corresponde a ${protocol}.`,
+    reason: `Transporte ${request.packet.transport} con puerto ${request.packet.destinationPort} corresponde a ${formatProtocolName(
+      protocol
+    )}.`,
     steps: defaultSteps(request, true, ""),
+    networkAutomata: defaultNetworkAutomataDefinition,
     networkAutomataTrace: defaultNetworkTransitions(true),
+    protocolAutomata: buildDefaultProtocolAutomataDefinition(request.packet, protocol, true),
     protocolAutomataTrace: defaultProtocolTransitions(request.packet, protocol, true)
   };
 }
@@ -391,8 +453,78 @@ function droppedMockResponse(
     detectedProtocol: protocol,
     reason,
     steps: defaultSteps(request, false, reason),
+    networkAutomata: defaultNetworkAutomataDefinition,
     networkAutomataTrace: defaultNetworkTransitions(false),
+    protocolAutomata: buildDefaultProtocolAutomataDefinition(request.packet, protocol, false),
     protocolAutomataTrace: defaultProtocolTransitions(request.packet, protocol, false, reason)
+  };
+}
+
+const defaultNetworkAutomataDefinition: AutomataDefinition = {
+  id: "network-routing-af",
+  name: "AF de red",
+  states: ["q0", "q1", "q2", "q3", "q4", "q5", "q6", "qFinal", "qError"],
+  alphabet: [
+    "IP_ORIGEN_OK",
+    "IP_ORIGEN_INVALIDA",
+    "IP_DESTINO_OK",
+    "IP_DESTINO_INVALIDA",
+    "MASCARA_OK",
+    "MASCARA_INVALIDA",
+    "ROUTER_IP_INVALIDA",
+    "DISTINTA_RED",
+    "MISMA_RED",
+    "GATEWAY_FORMATO_INVALIDO",
+    "GATEWAY_FUERA_DE_RED",
+    "GATEWAY_NO_CORRESPONDE_ROUTER",
+    "GATEWAY_OK",
+    "RUTA_OK",
+    "RUTA_NO_ENCONTRADA",
+    "RUTA_DESTINO_INVALIDA",
+    "DESTINO_ALCANZADO"
+  ],
+  initialState: "q0",
+  finalStates: ["qFinal"],
+  transitions: [
+    { from: "q0", symbol: "IP_ORIGEN_OK", to: "q1" },
+    { from: "q0", symbol: "IP_ORIGEN_INVALIDA", to: "qError" },
+    { from: "q1", symbol: "IP_DESTINO_OK", to: "q2" },
+    { from: "q1", symbol: "IP_DESTINO_INVALIDA", to: "qError" },
+    { from: "q2", symbol: "MASCARA_OK", to: "q3" },
+    { from: "q2", symbol: "MASCARA_INVALIDA", to: "qError" },
+    { from: "q3", symbol: "ROUTER_IP_INVALIDA", to: "qError" },
+    { from: "q3", symbol: "DISTINTA_RED", to: "q4" },
+    { from: "q3", symbol: "MISMA_RED", to: "qError" },
+    { from: "q4", symbol: "GATEWAY_FORMATO_INVALIDO", to: "qError" },
+    { from: "q4", symbol: "GATEWAY_FUERA_DE_RED", to: "qError" },
+    { from: "q4", symbol: "GATEWAY_NO_CORRESPONDE_ROUTER", to: "qError" },
+    { from: "q4", symbol: "GATEWAY_OK", to: "q5" },
+    { from: "q5", symbol: "RUTA_OK", to: "q6" },
+    { from: "q5", symbol: "RUTA_NO_ENCONTRADA", to: "qError" },
+    { from: "q5", symbol: "RUTA_DESTINO_INVALIDA", to: "qError" },
+    { from: "q6", symbol: "DESTINO_ALCANZADO", to: "qFinal" }
+  ]
+};
+
+function buildDefaultProtocolAutomataDefinition(packet: PacketConfig, detectedProtocol: string, delivered: boolean): AutomataDefinition {
+  const transitions = defaultProtocolTransitions(packet, detectedProtocol, delivered);
+  const states: string[] = [];
+  const alphabet: string[] = [];
+
+  transitions.forEach((transition) => {
+    appendUnique(states, transition.from);
+    appendUnique(states, transition.to);
+    appendUnique(alphabet, transition.symbol);
+  });
+
+  return {
+    id: `protocol-af-${packet.transport.toLowerCase()}`,
+    name: `AF de protocolo ${detectedProtocol}`,
+    states,
+    alphabet,
+    initialState: transitions[0]?.from ?? "p0",
+    finalStates: [transitions[transitions.length - 1]?.to ?? "pProtocolError"],
+    transitions: transitions.map(({ from, symbol, to }) => ({ from, symbol, to }))
   };
 }
 
@@ -513,7 +645,7 @@ function buildIcmpPhase(
   delivered: boolean,
   failureReason: string
 ): AutomataTransition[] {
-  const failureSymbol = failureReason.includes("ruta") || failureReason.includes("gateway")
+  const failureSymbol = failureReason.includes("ruta") || failureReason.includes("gateway") || failureReason.includes("puerta de enlace")
     ? "ICMP_DESTINATION_UNREACHABLE"
     : "ICMP_TIME_EXCEEDED";
 
@@ -538,7 +670,7 @@ function isPrecheckFailure(failureReason: string): boolean {
 }
 
 function isArpFailure(failureReason: string): boolean {
-  return failureReason.includes("gateway");
+  return failureReason.includes("gateway") || failureReason.includes("puerta de enlace");
 }
 
 function parseIpv4(value: string): number[] | null {
@@ -563,4 +695,10 @@ function wait(ms: number): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, ms);
   });
+}
+
+function appendUnique(values: string[], value: string) {
+  if (!values.includes(value)) {
+    values.push(value);
+  }
 }

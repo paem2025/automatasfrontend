@@ -1,0 +1,276 @@
+import { AutomataTransition, SimulationRequest, SimulationResponse, SimulationStep } from "../types/simulation";
+import {
+  formatAutomataState,
+  formatAutomataTransition,
+  formatDeviceName,
+  formatNetworkPath,
+  formatTransitionSymbol
+} from "../utils/displayLabels";
+
+interface ExplicacionErrorProps {
+  apiError: string | null;
+  request: SimulationRequest;
+  result: SimulationResponse | null;
+}
+
+export default function ExplicacionError({ apiError, request, result }: ExplicacionErrorProps) {
+  const diagnosis = buildDiagnosis(apiError, result, request);
+
+  return (
+    <section className="panel error-explanation-panel">
+      <header className="panel-header">
+        <h2>Explicacion detallada del error</h2>
+        <p>{diagnosis.summary}</p>
+      </header>
+
+      <div className="error-detail-grid">
+        <article className="error-detail-card error-detail-main">
+          <p className="error-detail-kicker">Que pasó</p>
+          <h3>{diagnosis.title}</h3>
+          <p>{diagnosis.reason}</p>
+        </article>
+
+        <article className="error-detail-card">
+          <p className="error-detail-kicker">Donde se corto</p>
+          <h3>{diagnosis.stopPoint}</h3>
+          <p>{diagnosis.stopExplanation}</p>
+        </article>
+      </div>
+
+      {diagnosis.failedTransition && (
+        <article className="error-detail-card">
+          <p className="error-detail-kicker">Transicion que produjo el rechazo</p>
+          <code className="error-transition-code">
+            {formatAutomataTransition(diagnosis.failedTransition)}
+          </code>
+          <p>{diagnosis.transitionExplanation}</p>
+        </article>
+      )}
+
+      <div className="error-detail-grid">
+        <article className="error-detail-card">
+          <p className="error-detail-kicker">Que revisar</p>
+          <ul className="error-detail-list">
+            {diagnosis.recommendations.map((recommendation) => (
+              <li key={recommendation}>{recommendation}</li>
+            ))}
+          </ul>
+        </article>
+
+        <article className="error-detail-card">
+          <p className="error-detail-kicker">Valores involucrados</p>
+          <dl className="error-value-list">
+            {diagnosis.values.map((item) => (
+              <div key={item.label}>
+                <dt>{item.label}</dt>
+                <dd>{item.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </article>
+      </div>
+
+      {diagnosis.failedStep && (
+        <article className="error-detail-card">
+          <p className="error-detail-kicker">Paso explicado</p>
+          <p>{diagnosis.failedStep.description}</p>
+        </article>
+      )}
+    </section>
+  );
+}
+
+function buildDiagnosis(apiError: string | null, result: SimulationResponse | null, request: SimulationRequest) {
+  if (apiError) {
+    return {
+      failedStep: null,
+      failedTransition: null,
+      reason: apiError,
+      recommendations: [
+        "Verificar que el servicio de simulacion este levantado y escuchando en /api/simulate.",
+        "Revisar la variable VITE_API_BASE_URL si el servicio usa otro puerto.",
+        "Confirmar que la respuesta del servicio sea JSON valido y tenga los campos esperados."
+      ],
+      stopExplanation: "La simulacion no llego a construir el automata porque fallo la comunicacion con el servicio.",
+      stopPoint: "Antes de iniciar el recorrido",
+      summary: "El error no viene del paquete sino de la comunicacion con el servicio de simulacion.",
+      title: "No se pudo ejecutar la simulacion",
+      transitionExplanation: "",
+      values: [
+        { label: "Ruta del servicio", value: "/api/simulate" },
+        { label: "Transporte", value: request.packet.transport },
+        { label: "Puerto destino", value: request.packet.destinationPort || "-" }
+      ]
+    };
+  }
+
+  if (!result) {
+    return {
+      failedStep: null,
+      failedTransition: null,
+      reason: "Todavia no hay una simulacion con error para explicar.",
+      recommendations: ["Ejecutar una simulacion para generar un diagnostico."],
+      stopExplanation: "No hay recorrido ni transiciones disponibles.",
+      stopPoint: "Sin simulacion",
+      summary: "Ejecuta el test para ver una explicacion detallada.",
+      title: "Sin error detectado",
+      transitionExplanation: "",
+      values: []
+    };
+  }
+
+  if (result.delivered) {
+    return {
+      failedStep: null,
+      failedTransition: null,
+      reason: result.reason,
+      recommendations: ["El paquete fue entregado correctamente; no hay error que corregir."],
+      stopExplanation: "El recorrido completo llego hasta PC2.",
+      stopPoint: formatNetworkPath(result.reachedPath),
+      summary: "La simulacion termino de forma correcta.",
+      title: "No hay error en esta simulacion",
+      transitionExplanation: "",
+      values: buildRelevantValues(request)
+    };
+  }
+
+  const failedNetworkTransition = findFailedTransition(result.networkAutomataTrace);
+  const failedProtocolTransition = findFailedTransition(result.protocolAutomataTrace);
+  const failedTransition = failedNetworkTransition ?? failedProtocolTransition;
+  const failedStep = findFailedStep(result.steps);
+  const stopPoint = result.reachedPath.length > 0 ? formatDeviceName(result.reachedPath[result.reachedPath.length - 1]) : "PC 1";
+  const recommendations = buildRecommendations(result.reason, failedTransition, request);
+
+  return {
+    failedStep,
+    failedTransition,
+    reason: result.reason,
+    recommendations,
+    stopExplanation: buildStopExplanation(result, failedTransition, stopPoint),
+    stopPoint,
+    summary: "El paquete fue descartado porque una condicion del automata llevo a un estado de rechazo.",
+    title: result.resultLabel,
+    transitionExplanation: failedTransition
+      ? explainTransition(failedTransition)
+      : "El servicio marco la simulacion como fallida, pero no envio una transicion de error explicita.",
+    values: buildRelevantValues(request)
+  };
+}
+
+function findFailedTransition(transitions: AutomataTransition[]): AutomataTransition | null {
+  return transitions.find((transition) => transition.status === "error") ?? null;
+}
+
+function findFailedStep(steps: SimulationStep[]): SimulationStep | null {
+  return steps.find((step) => step.status === "error") ?? null;
+}
+
+function buildStopExplanation(
+  result: SimulationResponse,
+  failedTransition: AutomataTransition | null,
+  stopPoint: string
+): string {
+  const path = result.reachedPath.length > 0 ? formatNetworkPath(result.reachedPath) : "PC 1";
+  if (!failedTransition) {
+    return `El recorrido alcanzado fue ${path}. El sistema no pudo continuar despues de ${stopPoint}.`;
+  }
+
+  return `El recorrido alcanzado fue ${path}. En ${stopPoint}, el automata tomo la transicion ${formatTransitionSymbol(
+    failedTransition.symbol
+  )} y termino en ${formatAutomataState(failedTransition.to)}.`;
+}
+
+function explainTransition(transition: AutomataTransition): string {
+  const explanations: Record<string, string> = {
+    GATEWAY_INVALIDO: "La puerta de enlace configurada no cumple la condicion esperada para salir de la red local.",
+    GATEWAY_FUERA_DE_RED: "PC1 no puede alcanzar su puerta de enlace porque no pertenece a la misma subred.",
+    GATEWAY_NO_CORRESPONDE_ROUTER: "PC1 envia a la puerta de enlace indicada, pero esa direccion no coincide con la interfaz del enrutador.",
+    RUTA_NO_ENCONTRADA: "El enrutador no encontro una ruta valida hacia la red donde esta PC2.",
+    RUTA_DESTINO_INVALIDA: "La red destino o su puerta de enlace no son coherentes con la configuracion del enrutador.",
+    IP_ORIGEN_INVALIDA: "La IP de origen no tiene un formato valido para la simulacion.",
+    IP_DESTINO_INVALIDA: "La IP de destino no tiene un formato valido para la simulacion.",
+    MASCARA_INVALIDA: "Una mascara no permite calcular correctamente la pertenencia de red.",
+    MISMA_RED: "La topologia esperaba enrutar entre redes distintas, pero origen y destino quedaron en la misma red.",
+    PRECHECK_FAILED: "La simulacion detecto un problema antes de procesar el protocolo.",
+    ARP_TIMEOUT_GATEWAY: "PC1 no pudo resolver la direccion de la puerta de enlace mediante ARP.",
+    TCP_TIMEOUT: "No se completo la conexion TCP.",
+    DNS_TIMEOUT: "No llego una respuesta DNS.",
+    DHCP_TIMEOUT: "No se completo el intercambio DHCP.",
+    ICMP_DESTINATION_UNREACHABLE: "La red informo que el destino no es alcanzable.",
+    ICMP_TIME_EXCEEDED: "El paquete excedio el tiempo de vida esperado."
+  };
+
+  return explanations[transition.symbol] ?? "Esta transicion representa la condicion exacta que llevo al rechazo.";
+}
+
+function buildRecommendations(
+  reason: string,
+  failedTransition: AutomataTransition | null,
+  request: SimulationRequest
+): string[] {
+  const normalizedReason = reason.toLowerCase();
+  const symbol = failedTransition?.symbol ?? "";
+
+  if (
+    normalizedReason.includes("gateway") ||
+    normalizedReason.includes("puerta de enlace") ||
+    symbol.includes("GATEWAY") ||
+    symbol === "ARP_TIMEOUT_GATEWAY"
+  ) {
+    return [
+      `PC1 debe tener como puerta de enlace una IP alcanzable desde ${request.pc1.ip}/${request.pc1.mask}.`,
+      `Si el paquete sale por el enrutador, la puerta de enlace de PC1 deberia coincidir con eth0 (${request.router.eth0.ip}).`,
+      "Revisar que la mascara de PC1 y la mascara de eth0 representen la misma red local."
+    ];
+  }
+
+  if (normalizedReason.includes("retorno") || normalizedReason.includes("pc2") || symbol.includes("RUTA")) {
+    return [
+      `La puerta de enlace de PC2 deberia coincidir con eth1 (${request.router.eth1.ip}).`,
+      "Revisar que PC2 y eth1 pertenezcan a la misma red.",
+      "Confirmar que el enrutador tenga una interfaz valida hacia la red destino."
+    ];
+  }
+
+  if (normalizedReason.includes("ip") || normalizedReason.includes("mascara") || symbol.includes("IP_") || symbol === "MASCARA_INVALIDA") {
+    return [
+      "Revisar que todas las IP tengan cuatro octetos entre 0 y 255.",
+      "Usar una mascara valida y contigua, por ejemplo 255.255.255.0.",
+      "Evitar dejar campos vacios en PC1, PC2 o enrutador."
+    ];
+  }
+
+  if (symbol.includes("TCP")) {
+    return [
+      "Revisar que el transporte TCP corresponda al puerto elegido.",
+      "Confirmar que el destino pueda completar el intercambio SYN, SYN-ACK y ACK.",
+      "Verificar que no haya un error de red previo que impida llegar al destino."
+    ];
+  }
+
+  if (symbol.includes("DNS") || symbol.includes("DHCP") || symbol.includes("ICMP")) {
+    return [
+      "Revisar que el transporte y el puerto coincidan con el protocolo esperado.",
+      "Confirmar que el destino o servicio pueda responder.",
+      "Mirar el automata de protocolo para ver en que intercambio se interrumpio."
+    ];
+  }
+
+  return [
+    "Abrir el automata de red para ver el estado exacto donde se produjo el rechazo.",
+    "Abrir el automata de protocolo para confirmar si el problema ocurrio antes o despues del transporte.",
+    "Comparar los valores de PC1, PC2 y el enrutador con la topologia esperada."
+  ];
+}
+
+function buildRelevantValues(request: SimulationRequest) {
+  return [
+    { label: "PC1", value: `${request.pc1.ip} / ${request.pc1.mask}` },
+    { label: "Puerta de enlace PC1", value: request.pc1.gateway },
+    { label: "Enrutador eth0", value: `${request.router.eth0.ip} / ${request.router.eth0.mask}` },
+    { label: "PC2", value: `${request.pc2.ip} / ${request.pc2.mask}` },
+    { label: "Puerta de enlace PC2", value: request.pc2.gateway },
+    { label: "Enrutador eth1", value: `${request.router.eth1.ip} / ${request.router.eth1.mask}` },
+    { label: "Paquete", value: `${request.packet.transport} puerto ${request.packet.destinationPort || "-"}` }
+  ];
+}

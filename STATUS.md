@@ -1,29 +1,49 @@
-# Estado del proyecto (frontend)
+# Estado del proyecto frontend
 
-Fecha de verificacion: 2026-05-30
+Fecha de verificacion: 2026-06-08
 
 ## Estado general
 
 - Frontend funcional en React + Vite + TypeScript.
-- Build de produccion verificado con `npm run build` (OK).
-- Flujo principal implementado: configuracion, simulacion, reproduccion, resultado, pasos y trazas.
-- Exportes implementados: reporte `JSON` y `TXT`.
+- Build de produccion verificado con `npm run build`.
+- Comunicacion HTTP implementada con Axios.
+- Backend esperado en `http://localhost:8080`.
+- Frontend esperado en `http://localhost:3000`.
+- Modo mock disponible con `VITE_USE_MOCK=true`.
 
-## Integracion
+## Flujo implementado
 
-- Endpoint esperado: `POST /api/simulate`.
-- URL backend configurable por `VITE_API_BASE_URL`.
-- Modo demo local disponible con `VITE_USE_MOCK=true`.
+- Configuracion de PC1, PC2, Router1 y paquete.
+- Validacion previa de IP, mascara, gateway, transporte y puerto.
+- Simulacion contra `POST /api/simulate`.
+- Visualizacion de topologia.
+- Resultado de entrega o rechazo.
+- Pasos pedagogicos.
+- Recorrido de automata de red.
+- Recorrido de automata de protocolo.
+- Vista formal de automatas.
+- Tabla delta separada.
+- Modal de automata completo.
+- Panel de transiciones hacia rechazo.
+- Exportacion JSON y TXT.
 
-## Entrega tecnica
+## Integracion verificada
 
-- Dependencias instaladas (`node_modules` presente).
-- Build generado (`dist` presente).
-- Archivo de variables ejemplo: `.env.example`.
-- Repositorio Git inicializado en esta carpeta (pendiente de confirmar commit).
+- `GET /api/health`: backend activo.
+- `POST /api/simulate`: devuelve resultado y automatas.
+- MySQL conectado desde backend a `automataslab`.
+- Historial disponible desde `GET /api/simulations?limit=20`.
 
-## Pendientes opcionales (recomendado)
+## Verificacion tecnica
 
-- Agregar tests automaticos (unitarios e integracion UI).
-- Definir pipeline CI (build + lint + tests).
-- Conectar y validar punta a punta contra `automatasbackend`.
+- Frontend `npm run build`: OK.
+- Frontend `npm audit --audit-level=moderate`: 0 vulnerabilidades.
+- Backend `npm test`: 17 tests OK.
+- Backend `npm run build`: OK.
+- Backend `npm audit --audit-level=moderate`: 0 vulnerabilidades.
+
+## Pendientes opcionales
+
+- Agregar tests automaticos de UI.
+- Agregar pipeline CI.
+- Migrar estilos a Tailwind si se decide cambiar la base visual actual.

@@ -1,6 +1,6 @@
 import { PacketConfig, TransportProtocol } from "../types/simulation";
 
-interface PacketFormProps {
+interface FormularioPaqueteProps {
   config: PacketConfig;
   onChange: (config: PacketConfig) => void;
   errors?: {
@@ -9,7 +9,7 @@ interface PacketFormProps {
   };
 }
 
-export default function PacketForm({ config, onChange, errors }: PacketFormProps) {
+export default function FormularioPaquete({ config, onChange, errors }: FormularioPaqueteProps) {
   const updateTransport = (transport: TransportProtocol) => {
     onChange({
       transport,

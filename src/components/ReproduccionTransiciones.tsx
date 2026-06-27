@@ -1,6 +1,7 @@
-import { PlaybackFrame } from "../data/playbackFrames";
+import { PlaybackFrame } from "../data/cuadrosReproduccion";
+import { formatDeviceName, formatTransitionSymbol } from "../utils/displayLabels";
 
-interface TransitionPlaybackProps {
+interface ReproduccionTransicionesProps {
   frames: PlaybackFrame[];
   currentIndex: number;
   isPlaying: boolean;
@@ -11,7 +12,7 @@ interface TransitionPlaybackProps {
   onJumpTo: (index: number) => void;
 }
 
-export default function TransitionPlayback({
+export default function ReproduccionTransiciones({
   frames,
   currentIndex,
   isPlaying,
@@ -20,7 +21,7 @@ export default function TransitionPlayback({
   onStepBack,
   onStepForward,
   onJumpTo
-}: TransitionPlaybackProps) {
+}: ReproduccionTransicionesProps) {
   const currentFrame = frames[currentIndex] ?? null;
   const progress = frames.length > 1 ? (currentIndex / (frames.length - 1)) * 100 : 0;
 
@@ -72,7 +73,7 @@ export default function TransitionPlayback({
               </code>
               <p className="transition-explanation">{currentFrame.explanation}</p>
               <p className="transition-node">
-                Dato ubicado en: <strong>{currentFrame.packetNode}</strong>
+                Dato ubicado en: <strong>{formatDeviceName(currentFrame.packetNode)}</strong>
               </p>
             </div>
           )}
@@ -89,8 +90,8 @@ export default function TransitionPlayback({
                   className={`stream-item ${stateClass}`}
                   onClick={index === currentIndex ? undefined : () => onJumpTo(index)}
                 >
-                  <span>{frame.kind === "network" ? "Red" : "Proto"}</span>
-                  <code>{frame.transition.symbol}</code>
+                  <span>{frame.kind === "network" ? "Red" : "Protocolo"}</span>
+                  <code>{formatTransitionSymbol(frame.transition.symbol)}</code>
                 </button>
               );
             })}

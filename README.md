@@ -1,49 +1,154 @@
 # RouteSim Automata Frontend
 
-Frontend en React + Vite para visualizacion de topologia, simulacion de paquetes y recorrido de automatas.
+Frontend educativo para visualizar una topologia de red, simular el envio de
+paquetes y explicar el recorrido mediante automatas finitos.
 
-## Puertos esperados
+## Requisitos previos
+
+- Node.js 20.19 o superior. Tambien sirve Node.js 22.12 o superior.
+- npm.
+- Backend corriendo en `http://localhost:8080`, salvo que se use modo mock.
+
+## Tecnologias
+
+- React
+- TypeScript
+- Vite
+- Axios
+- CSS en `src/styles.css`
+- LocalStorage para conservar configuracion
+
+## Puertos
 
 - Frontend: `http://localhost:3000`
-- Backend: `http://localhost:8080`
+- Backend esperado: `http://localhost:8080`
 
-## Ejecutar
+## Instalacion desde cero
 
-1. `npm install`
-2. Copiar `.env.example` a `.env`
-3. `npm run dev`
+```bash
+npm install
+```
 
-## Variables de entorno
+Crear el archivo de entorno a partir del ejemplo:
 
-- `VITE_API_BASE_URL` (default sugerido: `http://localhost:8080`)
-- `VITE_USE_MOCK` (`true` usa simulacion local, `false` usa backend real)
+```bash
+cp .env.example .env
+```
 
-## Flujo principal
+En Windows PowerShell tambien se puede usar:
 
-1. Abrir popup `Configurar red`.
-2. Cargar configuracion manual o usar `Demo exito` / `Demo error`.
-3. Presionar `Simular paquete`.
-4. Revisar popups:
-   - `Ver transiciones`
-   - `Ver resultado`
-   - `Ver pasos`
-   - `Ver automatas`
+```powershell
+Copy-Item .env.example .env
+```
 
-## Funcionalidades destacadas
+Valores recomendados:
 
-- Validacion fuerte antes de enviar al backend (IP, mascara, gateway, puerto).
-- Persistencia de configuracion en `localStorage`.
-- Reproductor visual de transiciones.
-- Export de reporte a `JSON` y `TXT`.
-- Popups accesibles con:
-  - cierre por `Escape`
-  - trap de foco con `Tab` / `Shift+Tab`
+```env
+VITE_API_BASE_URL=http://localhost:8080
+VITE_USE_MOCK=false
+```
 
-## Endpoint esperado
+- `VITE_API_BASE_URL`: URL base del backend.
+- `VITE_USE_MOCK`: si vale `true`, usa una simulacion local sin backend.
 
-`POST /api/simulate`
+## Ejecucion
 
-Body JSON:
+Modo desarrollo:
+
+```bash
+npm run dev
+```
+
+El servidor de Vite debe abrirse en:
+
+```text
+http://localhost:3000
+```
+
+Build de produccion:
+
+```bash
+npm run build
+```
+
+Vista previa del build:
+
+```bash
+npm run preview
+```
+
+## Levantar el proyecto completo
+
+1. Abrir una terminal en `automatasbackend`.
+2. Ejecutar `npm install`, crear `.env` y levantar `npm run dev`.
+3. Abrir otra terminal en `automatasfrontend`.
+4. Ejecutar `npm install`, crear `.env` y levantar `npm run dev`.
+5. Entrar a `http://localhost:3000`.
+
+Si no se quiere levantar el backend, configurar en el frontend:
+
+```env
+VITE_USE_MOCK=true
+```
+
+Ese modo sirve para mostrar la interfaz sin servicio HTTP real.
+
+## Estructura principal
+
+```text
+src/
+  components/
+    PaginaSimulador.tsx
+    DiagramaRed.tsx
+    ResultadoSimulacion.tsx
+    RecorridoAutomata.tsx
+    GrafoAutomata.tsx
+    AutomataResultadoFormal.tsx
+    ReproduccionTransiciones.tsx
+    LineaTiempoPasos.tsx
+    ModalEmergente.tsx
+  data/
+    configuracionPredeterminada.ts
+    cuadrosReproduccion.ts
+  services/
+    simulationApi.ts
+  types/
+    simulation.ts
+  utils/
+    displayLabels.ts
+    validateSimulationInput.ts
+  styles.css
+```
+
+## Flujo de uso
+
+1. El usuario configura PC1, PC2, Router1 y paquete.
+2. El frontend valida IP, mascara, gateway, transporte y puerto.
+3. Al presionar `Simular paquete`, se envia un `POST /api/simulate`.
+4. El backend responde con resultado, pasos, protocolo y automatas.
+5. El frontend muestra:
+   - topologia de red
+   - resumen del resultado
+   - reproduccion de transiciones
+   - recorrido del paquete
+   - pasos explicados
+   - automata de red
+   - automata de protocolo
+   - tabla delta
+   - vista formal
+   - transiciones hacia rechazo
+
+## Conexion con backend
+
+El archivo `src/services/simulationApi.ts` centraliza la comunicacion HTTP.
+
+Endpoint usado:
+
+```text
+POST {VITE_API_BASE_URL}/api/simulate
+```
+
+Request:
 
 ```json
 {
@@ -56,3 +161,137 @@ Body JSON:
   "packet": { "transport": "TCP", "destinationPort": "443" }
 }
 ```
+
+Respuesta esperada:
+
+- `delivered`
+- `resultLabel`
+- `reachedPath`
+- `fullPath`
+- `detectedProtocol`
+- `reason`
+- `steps`
+- `networkAutomata`
+- `networkAutomataTrace`
+- `protocolAutomata`
+- `protocolAutomataTrace`
+
+## Automatas en pantalla
+
+La interfaz separa tres conceptos para evitar confusiones:
+
+- **Recorrido ejecutado**: muestra solo el camino real de la simulacion.
+- **Automata completo**: muestra todos los estados y transiciones posibles.
+- **Tabla delta**: muestra la funcion de transicion formal.
+
+El sistema trabaja con dos automatas:
+
+### Automata de red
+
+Valida configuracion y enrutamiento:
+
+```text
+Inicio red -> IP origen -> Chequeo red -> Mascara valida -> Otra red -> Puerta enlace -> Ruta valida -> Entregado
+```
+
+Tambien puede ir a `Rechazo red` cuando falla una validacion.
+
+### Automata de protocolo
+
+Explica el comportamiento del protocolo detectado:
+
+- TCP / HTTP / HTTPS / FTP / SSH, etc.
+- UDP / DNS / DHCP / TFTP / NTP.
+- ICMP.
+
+## Pantallas y componentes
+
+- `PaginaSimulador`: pantalla principal y estado general.
+- `DiagramaRed`: visualizacion de la topologia PC1, Switch1, Router1, Switch2, PC2.
+- `FormularioConfigPc`: configuracion de cada PC.
+- `FormularioConfigRouter`: configuracion del router.
+- `FormularioPaquete`: transporte y puerto destino.
+- `ResultadoSimulacion`: resumen de exito o error.
+- `RecorridoAutomata`: tabs de diagrama, vista formal, tabla delta y recorrido.
+- `GrafoAutomata`: dibujo de nodos, estados y transiciones.
+- `AutomataResultadoFormal`: definicion formal y tabla delta.
+- `ExplicacionError`: detalle pedagogico de fallas.
+- `ReproduccionTransiciones`: reproduccion paso a paso.
+- `LineaTiempoPasos`: pasos textuales del proceso.
+- `ModalEmergente`: modales accesibles.
+
+## Validaciones del frontend
+
+Antes de llamar al backend se valida:
+
+- formato IPv4
+- mascara IPv4
+- gateway
+- transporte permitido (`TCP`, `UDP`, `ICMP`)
+- puerto requerido para `TCP` y `UDP`
+- rango de puerto `0` a `65535`
+
+## Modo mock
+
+Con:
+
+```env
+VITE_USE_MOCK=true
+```
+
+el frontend usa una simulacion local. Este modo sirve para mostrar la interfaz
+sin backend, pero el modo recomendado para uso real es:
+
+```env
+VITE_USE_MOCK=false
+```
+
+## Exportacion
+
+La app permite exportar el resultado en:
+
+- JSON
+- TXT
+
+El reporte incluye configuracion, resultado, pasos y trazas de automatas.
+
+## Verificacion
+
+```bash
+npm run build
+npm audit --audit-level=moderate
+```
+
+Estado verificado:
+
+- Build frontend: OK.
+- Conexion esperada con backend: `http://localhost:8080`.
+- Audit NPM: 0 vulnerabilidades moderadas o superiores.
+
+## Archivos para Git
+
+Subir al repositorio:
+
+- `src/`
+- `index.html`
+- `package.json`
+- `package-lock.json`
+- `tsconfig*.json`
+- `vite.config.ts`
+- `.env.example`
+- `.gitignore`
+- `README.md`
+- `STATUS.md`
+
+No subir:
+
+- `node_modules/`
+- `dist/`
+- `.env`
+- archivos locales o temporales
+
+## Nota de estilo
+
+La interfaz usa una estetica oscura inspirada en herramientas visuales modernas,
+con paneles, modales, nodos, transiciones y explicaciones separadas para que el
+sistema no parezca una pagina plana de ejercicios.

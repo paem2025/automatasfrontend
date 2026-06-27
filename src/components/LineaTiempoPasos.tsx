@@ -1,10 +1,10 @@
 import { SimulationStep } from "../types/simulation";
 
-interface StepsTimelineProps {
+interface LineaTiempoPasosProps {
   steps: SimulationStep[];
 }
 
-export default function StepsTimeline({ steps }: StepsTimelineProps) {
+export default function LineaTiempoPasos({ steps }: LineaTiempoPasosProps) {
   return (
     <section className="panel">
       <header className="panel-header">

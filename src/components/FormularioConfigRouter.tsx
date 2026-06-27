@@ -1,6 +1,6 @@
 import { RouterConfig } from "../types/simulation";
 
-interface RouterConfigFormProps {
+interface FormularioConfigRouterProps {
   config: RouterConfig;
   onChange: (config: RouterConfig) => void;
   errors?: {
@@ -17,7 +17,7 @@ interface RouterConfigFormProps {
 
 type RouterField = "ip" | "mask";
 
-export default function RouterConfigForm({ config, onChange, errors }: RouterConfigFormProps) {
+export default function FormularioConfigRouter({ config, onChange, errors }: FormularioConfigRouterProps) {
   const updateInterface = (iface: "eth0" | "eth1", field: RouterField, value: string) => {
     onChange({
       ...config,
@@ -30,7 +30,7 @@ export default function RouterConfigForm({ config, onChange, errors }: RouterCon
 
   return (
     <section className="config-card">
-      <h3>Router1</h3>
+      <h3>Enrutador 1</h3>
 
       <fieldset className="router-fieldset">
         <legend>Interfaz eth0</legend>

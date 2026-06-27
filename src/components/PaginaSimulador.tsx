@@ -7,26 +7,36 @@ import {
   defaultRouterConfig,
   demoFailureScenario,
   demoSuccessScenario
-} from "../data/defaultConfig";
-import { buildPlaybackFrames } from "../data/playbackFrames";
+} from "../data/configuracionPredeterminada";
+import { buildPlaybackFrames } from "../data/cuadrosReproduccion";
 import { simulatePacket } from "../services/simulationApi";
 import { ValidationFieldErrors } from "../types/formValidation";
 import { PacketConfig, PcConfig, RouterConfig, SimulationRequest, SimulationResponse } from "../types/simulation";
+import { formatAutomataTransition, formatNetworkPath, formatProtocolName, formatStatusLabel } from "../utils/displayLabels";
 import { validateSimulationInput } from "../utils/validateSimulationInput";
-import AutomataTrace from "./AutomataTrace";
-import NetworkDiagram from "./NetworkDiagram";
-import PacketForm from "./PacketForm";
-import PcConfigForm from "./PcConfigForm";
-import PopupModal from "./PopupModal";
-import RouterConfigForm from "./RouterConfigForm";
-import SimulationResult from "./SimulationResult";
-import StepsTimeline from "./StepsTimeline";
-import TransitionPlayback from "./TransitionPlayback";
+import RecorridoAutomata from "./RecorridoAutomata";
+import ExplicacionError from "./ExplicacionError";
+import DiagramaRed from "./DiagramaRed";
+import FormularioPaquete from "./FormularioPaquete";
+import FormularioConfigPc from "./FormularioConfigPc";
+import ModalEmergente from "./ModalEmergente";
+import FormularioConfigRouter from "./FormularioConfigRouter";
+import ResultadoSimulacion from "./ResultadoSimulacion";
+import LineaTiempoPasos from "./LineaTiempoPasos";
+import ReproduccionTransiciones from "./ReproduccionTransiciones";
 
 const useMockMode = import.meta.env.VITE_USE_MOCK === "true";
 const CONFIG_STORAGE_KEY = "routesim_automata_config_v1";
 
-type ModalView = "config" | "playback" | "result" | "steps" | "automata" | null;
+type ModalView =
+  | "config"
+  | "playback"
+  | "result"
+  | "steps"
+  | "networkAutomata"
+  | "protocolAutomata"
+  | "errorDetails"
+  | null;
 
 interface StoredConfiguration {
   pc1: PcConfig;
@@ -35,7 +45,7 @@ interface StoredConfiguration {
   packet: PacketConfig;
 }
 
-export default function SimulatorPage() {
+export default function PaginaSimulador() {
   const [pc1, setPc1] = useState<PcConfig>(defaultPc1Config);
   const [pc2, setPc2] = useState<PcConfig>(defaultPc2Config);
   const [router, setRouter] = useState<RouterConfig>(defaultRouterConfig);
@@ -47,6 +57,7 @@ export default function SimulatorPage() {
   const [activeModal, setActiveModal] = useState<ModalView>(null);
   const [playbackIndex, setPlaybackIndex] = useState(0);
   const [isPlaybackPlaying, setIsPlaybackPlaying] = useState(false);
+  const [shouldRevealResultOnPlaybackEnd, setShouldRevealResultOnPlaybackEnd] = useState(false);
   const [validationErrors, setValidationErrors] = useState<ValidationFieldErrors>({});
   const [validationSummary, setValidationSummary] = useState<string[]>([]);
 
@@ -151,6 +162,21 @@ export default function SimulatorPage() {
     };
   }, [isPlaybackPlaying, playbackFrames.length, playbackIndex]);
 
+  useEffect(() => {
+    if (!shouldRevealResultOnPlaybackEnd || activeModal !== "playback" || !playbackComplete) {
+      return;
+    }
+
+    const timerId = window.setTimeout(() => {
+      setShouldRevealResultOnPlaybackEnd(false);
+      setActiveModal("result");
+    }, 500);
+
+    return () => {
+      window.clearTimeout(timerId);
+    };
+  }, [activeModal, playbackComplete, shouldRevealResultOnPlaybackEnd]);
+
   function clearValidationFeedback() {
     setValidationErrors({});
     setValidationSummary([]);
@@ -179,12 +205,15 @@ export default function SimulatorPage() {
     setResult(null);
     setPlaybackIndex(0);
     setIsPlaybackPlaying(false);
+    setShouldRevealResultOnPlaybackEnd(false);
 
     try {
       const simulation = await simulatePacket(requestPayload);
+      setShouldRevealResultOnPlaybackEnd(true);
       setResult(simulation);
       setActiveModal("playback");
     } catch (error) {
+      setShouldRevealResultOnPlaybackEnd(false);
       setApiError(error instanceof Error ? error.message : "Error desconocido al simular el paquete.");
       setActiveModal("result");
     } finally {
@@ -204,7 +233,7 @@ export default function SimulatorPage() {
 
     const reportData = {
       generatedAt: new Date().toISOString(),
-      frontendMode: useMockMode ? "mock" : "backend",
+      frontendMode: useMockMode ? "demo" : "servicio",
       request: requestPayload,
       result,
       apiError
@@ -235,21 +264,22 @@ export default function SimulatorPage() {
       ? result.resultLabel
       : "Sin simulacion ejecutada";
   const summaryPath =
-    result?.reachedPath && result.reachedPath.length > 0 ? result.reachedPath.join(" -> ") : "Aun sin recorrido";
+    result?.reachedPath && result.reachedPath.length > 0 ? formatNetworkPath(result.reachedPath) : "Aun sin recorrido";
+  const hasErrorDetails = Boolean(apiError || result?.delivered === false);
 
   return (
     <main className="app-shell">
       <header className="hero">
-        <p className="hero-kicker">Finite-state networking lab</p>
-        <h1>RouteSim Automata</h1>
+        <p className="hero-kicker">Laboratorio de automatas finitos en redes</p>
+        <h1>Simulador de Automatas de Red</h1>
         <p>
           Configura una red basica, envia un paquete desde PC1 hasta PC2 y observa el recorrido, el protocolo detectado
           y el resultado de la simulacion.
         </p>
-        {useMockMode && <p className="mode-chip">Modo mock activo para demos visuales</p>}
+        {useMockMode && <p className="mode-chip">Modo demo activo para pruebas visuales</p>}
       </header>
 
-      <NetworkDiagram
+      <DiagramaRed
         pc1={pc1}
         pc2={pc2}
         router={router}
@@ -278,7 +308,7 @@ export default function SimulatorPage() {
           <div className="summary-mini-grid">
             <article className="mini-card">
               <p>Protocolo</p>
-              <strong>{result?.detectedProtocol ?? "-"}</strong>
+              <strong>{result ? formatProtocolName(result.detectedProtocol) : "-"}</strong>
             </article>
             <article className="mini-card">
               <p>Paso actual</p>
@@ -298,10 +328,10 @@ export default function SimulatorPage() {
             Configurar red
           </button>
           <button className="hub-button" type="button" onClick={() => applyScenario(demoSuccessScenario)}>
-            Demo exito
+            Caso correcto
           </button>
           <button className="hub-button" type="button" onClick={() => applyScenario(demoFailureScenario)}>
-            Demo error
+            Caso con error
           </button>
           <button className="hub-button" type="button" disabled={!result} onClick={() => setActiveModal("playback")}>
             Ver transiciones
@@ -309,11 +339,17 @@ export default function SimulatorPage() {
           <button className="hub-button" type="button" disabled={!result && !apiError} onClick={() => setActiveModal("result")}>
             Ver resultado
           </button>
+          <button className="hub-button" type="button" disabled={!hasErrorDetails} onClick={() => setActiveModal("errorDetails")}>
+            Explicar error
+          </button>
           <button className="hub-button" type="button" disabled={!result} onClick={() => setActiveModal("steps")}>
             Ver pasos
           </button>
-          <button className="hub-button" type="button" disabled={!result} onClick={() => setActiveModal("automata")}>
-            Ver automatas
+          <button className="hub-button" type="button" disabled={!result} onClick={() => setActiveModal("networkAutomata")}>
+            Automata de red
+          </button>
+          <button className="hub-button" type="button" disabled={!result} onClick={() => setActiveModal("protocolAutomata")}>
+            Automata de protocolo
           </button>
           <button className="hub-button" type="button" disabled={!result && !apiError} onClick={() => exportReport("json")}>
             Exportar JSON
@@ -327,10 +363,10 @@ export default function SimulatorPage() {
         </div>
       </section>
 
-      <PopupModal
+      <ModalEmergente
         open={activeModal === "config"}
         title="Configuracion de Red y Paquete"
-        subtitle="Edita datos de PC1, PC2, Router y paquete en un solo popup."
+        subtitle="Edita datos de PC1, PC2, enrutador y paquete en un solo popup."
         size="xl"
         onClose={() => setActiveModal(null)}
       >
@@ -347,7 +383,7 @@ export default function SimulatorPage() {
           )}
 
           <div className="config-grid">
-            <PcConfigForm
+            <FormularioConfigPc
               title="PC1"
               config={pc1}
               onChange={(next) => {
@@ -360,7 +396,7 @@ export default function SimulatorPage() {
                 gateway: validationErrors["pc1.gateway"]
               }}
             />
-            <PcConfigForm
+            <FormularioConfigPc
               title="PC2"
               config={pc2}
               onChange={(next) => {
@@ -373,7 +409,7 @@ export default function SimulatorPage() {
                 gateway: validationErrors["pc2.gateway"]
               }}
             />
-            <RouterConfigForm
+            <FormularioConfigRouter
               config={router}
               onChange={(next) => {
                 setRouter(next);
@@ -390,7 +426,7 @@ export default function SimulatorPage() {
                 }
               }}
             />
-            <PacketForm
+            <FormularioPaquete
               config={packet}
               onChange={(next) => {
                 setPacket(next);
@@ -406,19 +442,22 @@ export default function SimulatorPage() {
             <button className="simulate-button" type="submit" disabled={isLoading}>
               {isLoading ? "Simulando..." : "Simular paquete"}
             </button>
-            <p className="muted-copy">El frontend valida, envia al backend y renderiza la respuesta.</p>
+            <p className="muted-copy">La aplicacion valida, envia al servicio y muestra la respuesta.</p>
           </div>
         </form>
-      </PopupModal>
+      </ModalEmergente>
 
-      <PopupModal
+      <ModalEmergente
         open={activeModal === "playback"}
         title="Reproduccion de Transiciones"
         subtitle="Animacion del dato y explicacion de cada salto del automata."
         size="xl"
-        onClose={() => setActiveModal(null)}
+        onClose={() => {
+          setShouldRevealResultOnPlaybackEnd(false);
+          setActiveModal(null);
+        }}
       >
-        <TransitionPlayback
+        <ReproduccionTransiciones
           frames={playbackFrames}
           currentIndex={playbackIndex}
           isPlaying={isPlaybackPlaying}
@@ -453,43 +492,72 @@ export default function SimulatorPage() {
             setIsPlaybackPlaying(false);
           }}
         />
-      </PopupModal>
+      </ModalEmergente>
 
-      <PopupModal
+      <ModalEmergente
         open={activeModal === "result"}
         title="Resultado de Simulacion"
-        subtitle="Resumen de entrega, protocolo detectado y motivo."
+        subtitle="Resumen de entrega y accesos a los automatas."
         size="md"
         onClose={() => setActiveModal(null)}
       >
-        <SimulationResult result={result} apiError={apiError} isLoading={isLoading} />
-      </PopupModal>
+        <ResultadoSimulacion
+          result={result}
+          apiError={apiError}
+          isLoading={isLoading}
+          onOpenErrorDetails={() => setActiveModal("errorDetails")}
+          onOpenNetworkAutomata={() => setActiveModal("networkAutomata")}
+          onOpenProtocolAutomata={() => setActiveModal("protocolAutomata")}
+        />
+      </ModalEmergente>
 
-      <PopupModal
+      <ModalEmergente
         open={activeModal === "steps"}
         title="Pasos Explicados"
         subtitle="Detalle educativo de cada verificacion realizada."
         size="lg"
         onClose={() => setActiveModal(null)}
       >
-        <StepsTimeline steps={result?.steps ?? []} />
-      </PopupModal>
+        <LineaTiempoPasos steps={result?.steps ?? []} />
+      </ModalEmergente>
 
-      <PopupModal
-        open={activeModal === "automata"}
-        title="Trazas de Automatas"
-        subtitle="Estados y transiciones de red y protocolo."
+      <ModalEmergente
+        open={activeModal === "errorDetails"}
+        title="Explicacion del Error"
+        subtitle="Motivo exacto, punto de corte y valores que conviene revisar."
+        size="lg"
+        onClose={() => setActiveModal(null)}
+      >
+        <ExplicacionError apiError={apiError} request={requestPayload} result={result} />
+      </ModalEmergente>
+
+      <ModalEmergente
+        open={activeModal === "networkAutomata"}
+        title="Automata de Red"
+        subtitle="Estados q, transiciones de enrutamiento y aceptacion o rechazo."
         size="xl"
         onClose={() => setActiveModal(null)}
       >
-        <div className="modal-automata-grid">
-          <AutomataTrace title="Recorrido del automata de red" transitions={result?.networkAutomataTrace ?? []} />
-          <AutomataTrace
-            title="Recorrido del automata de protocolo"
-            transitions={result?.protocolAutomataTrace ?? []}
-          />
-        </div>
-      </PopupModal>
+        <RecorridoAutomata
+          automata={result?.networkAutomata}
+          title="Recorrido del automata de red"
+          transitions={result?.networkAutomataTrace ?? []}
+        />
+      </ModalEmergente>
+
+      <ModalEmergente
+        open={activeModal === "protocolAutomata"}
+        title="Automata de Protocolo"
+        subtitle="Estados p, transiciones de transporte y protocolo detectado."
+        size="xl"
+        onClose={() => setActiveModal(null)}
+      >
+        <RecorridoAutomata
+          automata={result?.protocolAutomata}
+          title="Recorrido del automata de protocolo"
+          transitions={result?.protocolAutomataTrace ?? []}
+        />
+      </ModalEmergente>
     </main>
   );
 }
@@ -550,20 +618,20 @@ function buildTextReport(payload: {
 }): string {
   const lines: string[] = [];
 
-  lines.push("RouteSim Automata - Reporte de Simulacion");
+  lines.push("Simulador de Automatas de Red - Reporte de Simulacion");
   lines.push(`Generado: ${payload.generatedAt}`);
-  lines.push(`Modo frontend: ${payload.frontendMode}`);
+  lines.push(`Modo de ejecucion: ${payload.frontendMode}`);
   lines.push("");
   lines.push("Configuracion:");
-  lines.push(`PC1: ${payload.request.pc1.ip} / ${payload.request.pc1.mask} GW ${payload.request.pc1.gateway}`);
-  lines.push(`PC2: ${payload.request.pc2.ip} / ${payload.request.pc2.mask} GW ${payload.request.pc2.gateway}`);
-  lines.push(`Router eth0: ${payload.request.router.eth0.ip} / ${payload.request.router.eth0.mask}`);
-  lines.push(`Router eth1: ${payload.request.router.eth1.ip} / ${payload.request.router.eth1.mask}`);
+  lines.push(`PC1: ${payload.request.pc1.ip} / ${payload.request.pc1.mask} puerta de enlace ${payload.request.pc1.gateway}`);
+  lines.push(`PC2: ${payload.request.pc2.ip} / ${payload.request.pc2.mask} puerta de enlace ${payload.request.pc2.gateway}`);
+  lines.push(`Enrutador eth0: ${payload.request.router.eth0.ip} / ${payload.request.router.eth0.mask}`);
+  lines.push(`Enrutador eth1: ${payload.request.router.eth1.ip} / ${payload.request.router.eth1.mask}`);
   lines.push(`Paquete: ${payload.request.packet.transport} puerto ${payload.request.packet.destinationPort || "N/A"}`);
   lines.push("");
 
   if (payload.apiError) {
-    lines.push("Error de API:");
+    lines.push("Error del servicio:");
     lines.push(payload.apiError);
     return lines.join("\n");
   }
@@ -575,23 +643,23 @@ function buildTextReport(payload: {
 
   lines.push(`Resultado: ${payload.result.resultLabel}`);
   lines.push(`Entregado: ${payload.result.delivered ? "Si" : "No"}`);
-  lines.push(`Camino alcanzado: ${payload.result.reachedPath.join(" -> ")}`);
-  lines.push(`Protocolo detectado: ${payload.result.detectedProtocol}`);
+  lines.push(`Recorrido alcanzado: ${formatNetworkPath(payload.result.reachedPath)}`);
+  lines.push(`Protocolo detectado: ${formatProtocolName(payload.result.detectedProtocol)}`);
   lines.push(`Motivo: ${payload.result.reason}`);
   lines.push("");
   lines.push("Pasos:");
   payload.result.steps.forEach((step) => {
-    lines.push(`- [${step.status}] ${step.description}`);
+    lines.push(`- [${formatStatusLabel(step.status)}] ${step.description}`);
   });
   lines.push("");
   lines.push("Automata de red:");
   payload.result.networkAutomataTrace.forEach((item) => {
-    lines.push(`- ${item.from} --${item.symbol}--> ${item.to} (${item.status})`);
+    lines.push(`- ${formatAutomataTransition(item)} (${formatStatusLabel(item.status)})`);
   });
   lines.push("");
   lines.push("Automata de protocolo:");
   payload.result.protocolAutomataTrace.forEach((item) => {
-    lines.push(`- ${item.from} --${item.symbol}--> ${item.to} (${item.status})`);
+    lines.push(`- ${formatAutomataTransition(item)} (${formatStatusLabel(item.status)})`);
   });
 
   return lines.join("\n");

@@ -1,5 +1,5 @@
-import SimulatorPage from "./components/SimulatorPage";
+import PaginaSimulador from "./components/PaginaSimulador";
 
 export default function App() {
-  return <SimulatorPage />;
+  return <PaginaSimulador />;
 }

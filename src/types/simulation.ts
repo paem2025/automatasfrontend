@@ -44,6 +44,22 @@ export interface AutomataTransition {
   status: AutomataTransitionStatus;
 }
 
+export interface AutomataDefinitionTransition {
+  from: string;
+  symbol: string;
+  to: string;
+}
+
+export interface AutomataDefinition {
+  id: string;
+  name: string;
+  states: string[];
+  alphabet: string[];
+  initialState: string;
+  finalStates: string[];
+  transitions: AutomataDefinitionTransition[];
+}
+
 export interface SimulationResponse {
   delivered: boolean;
   resultLabel: string;
@@ -52,6 +68,8 @@ export interface SimulationResponse {
   detectedProtocol: string;
   reason: string;
   steps: SimulationStep[];
+  networkAutomata?: AutomataDefinition;
   networkAutomataTrace: AutomataTransition[];
+  protocolAutomata?: AutomataDefinition;
   protocolAutomataTrace: AutomataTransition[];
 }

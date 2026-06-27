@@ -1,6 +1,6 @@
 import { PcConfig } from "../types/simulation";
 
-interface PcConfigFormProps {
+interface FormularioConfigPcProps {
   title: string;
   config: PcConfig;
   onChange: (config: PcConfig) => void;
@@ -11,7 +11,7 @@ interface PcConfigFormProps {
   };
 }
 
-export default function PcConfigForm({ title, config, onChange, errors }: PcConfigFormProps) {
+export default function FormularioConfigPc({ title, config, onChange, errors }: FormularioConfigPcProps) {
   const keyPrefix = title.toLowerCase();
 
   const updateField = (field: keyof PcConfig, value: string) => {
@@ -59,7 +59,7 @@ export default function PcConfigForm({ title, config, onChange, errors }: PcConf
         )}
       </label>
       <label>
-        Gateway
+        Puerta de enlace
         <input
           type="text"
           value={config.gateway}

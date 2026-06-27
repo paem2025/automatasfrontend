@@ -41,7 +41,7 @@ export function validateSimulationInput(payload: SimulationRequest): ValidationR
       fieldErrors,
       summary,
       "pc1.gateway",
-      "El gateway de PC1 debe pertenecer a la misma red que la IP de PC1."
+      "La puerta de enlace de PC1 debe pertenecer a la misma red que la IP de PC1."
     );
   }
 
@@ -50,7 +50,7 @@ export function validateSimulationInput(payload: SimulationRequest): ValidationR
       fieldErrors,
       summary,
       "pc2.gateway",
-      "El gateway de PC2 debe pertenecer a la misma red que la IP de PC2."
+      "La puerta de enlace de PC2 debe pertenecer a la misma red que la IP de PC2."
     );
   }
 
@@ -59,7 +59,7 @@ export function validateSimulationInput(payload: SimulationRequest): ValidationR
       fieldErrors,
       summary,
       "router.eth0.ip",
-      "Router eth0 debe estar en la red de PC1 para poder enrutar correctamente."
+      "La interfaz eth0 del enrutador debe estar en la red de PC1 para poder enrutar correctamente."
     );
   }
 
@@ -68,7 +68,7 @@ export function validateSimulationInput(payload: SimulationRequest): ValidationR
       fieldErrors,
       summary,
       "router.eth1.ip",
-      "Router eth1 debe estar en la red de PC2 para poder enrutar correctamente."
+      "La interfaz eth1 del enrutador debe estar en la red de PC2 para poder enrutar correctamente."
     );
   }
 

@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useId, useRef } from "react";
 
-interface PopupModalProps {
+interface ModalEmergenteProps {
   open: boolean;
   title: string;
   subtitle?: string;
@@ -9,14 +9,14 @@ interface PopupModalProps {
   children: ReactNode;
 }
 
-export default function PopupModal({
+export default function ModalEmergente({
   open,
   title,
   subtitle,
   size = "lg",
   onClose,
   children
-}: PopupModalProps) {
+}: ModalEmergenteProps) {
   const modalRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
 
