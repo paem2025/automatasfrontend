@@ -1,4 +1,4 @@
-# RouteSim Automata Frontend
+# Simulador de Automatas de Red - Frontend
 
 Frontend educativo para visualizar una topologia de red, simular el envio de
 paquetes y explicar el recorrido mediante automatas finitos.

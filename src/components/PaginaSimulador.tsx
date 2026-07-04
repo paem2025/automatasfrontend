@@ -26,7 +26,7 @@ import LineaTiempoPasos from "./LineaTiempoPasos";
 import ReproduccionTransiciones from "./ReproduccionTransiciones";
 
 const useMockMode = import.meta.env.VITE_USE_MOCK === "true";
-const CONFIG_STORAGE_KEY = "routesim_automata_config_v1";
+const CONFIG_STORAGE_KEY = "simulador_automatas_red_config_v1";
 
 type ModalView =
   | "config"
@@ -242,7 +242,7 @@ export default function PaginaSimulador() {
     const suffix = new Date().toISOString().replace(/:/g, "-");
     if (format === "json") {
       downloadFile(
-        `routesim-report-${suffix}.json`,
+        `simulador-automatas-red-reporte-${suffix}.json`,
         JSON.stringify(reportData, null, 2),
         "application/json;charset=utf-8"
       );
@@ -250,7 +250,7 @@ export default function PaginaSimulador() {
     }
 
     downloadFile(
-      `routesim-report-${suffix}.txt`,
+      `simulador-automatas-red-reporte-${suffix}.txt`,
       buildTextReport(reportData),
       "text/plain;charset=utf-8"
     );
