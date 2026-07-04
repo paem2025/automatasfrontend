@@ -594,7 +594,49 @@ function isStoredConfiguration(value: unknown): value is StoredConfiguration {
   }
 
   const record = value as Record<string, unknown>;
-  return Boolean(record.pc1 && record.pc2 && record.router && record.packet);
+  return (
+    isPcConfig(record.pc1) &&
+    isPcConfig(record.pc2) &&
+    isRouterConfig(record.router) &&
+    isPacketConfig(record.packet)
+  );
+}
+
+function isPcConfig(value: unknown): value is PcConfig {
+  const record = asObjectRecord(value);
+  return Boolean(
+    record &&
+      typeof record.ip === "string" &&
+      typeof record.mask === "string" &&
+      typeof record.gateway === "string"
+  );
+}
+
+function isRouterConfig(value: unknown): value is RouterConfig {
+  const record = asObjectRecord(value);
+  return Boolean(record && isRouterInterfaceConfig(record.eth0) && isRouterInterfaceConfig(record.eth1));
+}
+
+function isRouterInterfaceConfig(value: unknown): value is RouterConfig["eth0"] {
+  const record = asObjectRecord(value);
+  return Boolean(record && typeof record.ip === "string" && typeof record.mask === "string");
+}
+
+function isPacketConfig(value: unknown): value is PacketConfig {
+  const record = asObjectRecord(value);
+  return Boolean(
+    record &&
+      (record.transport === "TCP" || record.transport === "UDP" || record.transport === "ICMP") &&
+      typeof record.destinationPort === "string"
+  );
+}
+
+function asObjectRecord(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+
+  return value as Record<string, unknown>;
 }
 
 function downloadFile(fileName: string, content: string, mimeType: string) {
