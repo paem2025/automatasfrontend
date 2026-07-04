@@ -31,8 +31,7 @@ Fecha de verificacion: 2026-06-08
 
 - `GET /api/health`: backend activo.
 - `POST /api/simulate`: devuelve resultado y automatas.
-- MySQL conectado desde backend a `automataslab`.
-- Historial disponible desde `GET /api/simulations?limit=20`.
+- Sin base de datos: la simulacion se calcula en memoria.
 
 ## Verificacion tecnica
 
