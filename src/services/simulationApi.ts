@@ -11,7 +11,7 @@ import {
 } from "../types/simulation";
 import { formatProtocolName } from "../utils/displayLabels";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.PROD ? "" : "http://localhost:8080");
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 
 export async function simulatePacket(request: SimulationRequest): Promise<SimulationResponse> {
