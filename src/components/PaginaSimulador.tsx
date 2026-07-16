@@ -46,10 +46,18 @@ interface StoredConfiguration {
 }
 
 export default function PaginaSimulador() {
-  const [pc1, setPc1] = useState<PcConfig>(defaultPc1Config);
-  const [pc2, setPc2] = useState<PcConfig>(defaultPc2Config);
-  const [router, setRouter] = useState<RouterConfig>(defaultRouterConfig);
-  const [packet, setPacket] = useState<PacketConfig>(defaultPacketConfig);
+  const [initialConfiguration] = useState<StoredConfiguration>(() =>
+    readStoredConfiguration() ?? {
+      pc1: defaultPc1Config,
+      pc2: defaultPc2Config,
+      router: defaultRouterConfig,
+      packet: defaultPacketConfig
+    }
+  );
+  const [pc1, setPc1] = useState<PcConfig>(initialConfiguration.pc1);
+  const [pc2, setPc2] = useState<PcConfig>(initialConfiguration.pc2);
+  const [router, setRouter] = useState<RouterConfig>(initialConfiguration.router);
+  const [packet, setPacket] = useState<PacketConfig>(initialConfiguration.packet);
 
   const [result, setResult] = useState<SimulationResponse | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -112,18 +120,6 @@ export default function PaginaSimulador() {
   }, [activeFrame, playbackFrames, playbackIndex]);
 
   useEffect(() => {
-    const storedConfig = readStoredConfiguration();
-    if (!storedConfig) {
-      return;
-    }
-
-    setPc1(storedConfig.pc1);
-    setPc2(storedConfig.pc2);
-    setRouter(storedConfig.router);
-    setPacket(storedConfig.packet);
-  }, []);
-
-  useEffect(() => {
     persistConfiguration({
       pc1,
       pc2,
@@ -133,28 +129,20 @@ export default function PaginaSimulador() {
   }, [packet, pc1, pc2, router]);
 
   useEffect(() => {
-    if (!result) {
-      setPlaybackIndex(0);
-      setIsPlaybackPlaying(false);
-      return;
-    }
-
-    setPlaybackIndex(0);
-    setIsPlaybackPlaying(true);
-  }, [result]);
-
-  useEffect(() => {
     if (!isPlaybackPlaying || playbackFrames.length === 0) {
       return;
     }
 
     if (playbackIndex >= playbackFrames.length - 1) {
-      setIsPlaybackPlaying(false);
       return;
     }
 
     const timerId = window.setTimeout(() => {
-      setPlaybackIndex((current) => Math.min(current + 1, playbackFrames.length - 1));
+      const nextIndex = Math.min(playbackIndex + 1, playbackFrames.length - 1);
+      setPlaybackIndex(nextIndex);
+      if (nextIndex >= playbackFrames.length - 1) {
+        setIsPlaybackPlaying(false);
+      }
     }, 1300);
 
     return () => {
@@ -211,6 +199,8 @@ export default function PaginaSimulador() {
       const simulation = await simulatePacket(requestPayload);
       setShouldRevealResultOnPlaybackEnd(true);
       setResult(simulation);
+      setPlaybackIndex(0);
+      setIsPlaybackPlaying(true);
       setActiveModal("playback");
     } catch (error) {
       setShouldRevealResultOnPlaybackEnd(false);

@@ -28,7 +28,7 @@ export async function simulatePacket(request: SimulationRequest): Promise<Simula
     }
 
     const message = extractErrorMessage(error.response?.data) ?? error.message ?? "No se pudo conectar con el backend.";
-    throw new Error(message);
+    throw new Error(message, { cause: error });
   }
 }
 
@@ -49,7 +49,7 @@ function extractErrorMessage(payload: unknown): string | null {
   return null;
 }
 
-function normalizeSimulationResponse(
+export function normalizeSimulationResponse(
   payload: unknown,
   request: SimulationRequest
 ): SimulationResponse {
@@ -60,7 +60,10 @@ function normalizeSimulationResponse(
 
   const deliveredRaw =
     record.delivered ?? record.success ?? record.packetDelivered ?? record.packet_delivered;
-  const delivered = Boolean(deliveredRaw);
+  const delivered = readBoolean(deliveredRaw);
+  if (delivered === null) {
+    throw new Error("El servicio devolvio un estado de entrega invalido.");
+  }
 
   const reachedPath =
     readStringArray(
@@ -242,6 +245,22 @@ function coerceStepStatus(value: string): StepStatus {
 
 function readString(value: unknown): string | null {
   return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
+}
+
+function readBoolean(value: unknown): boolean | null {
+  if (typeof value === "boolean") {
+    return value;
+  }
+
+  if (value === 1 || value === "1" || value === "true") {
+    return true;
+  }
+
+  if (value === 0 || value === "0" || value === "false") {
+    return false;
+  }
+
+  return null;
 }
 
 function readStringArray(value: unknown): string[] | null {

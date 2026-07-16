@@ -7,18 +7,18 @@ export function validateSimulationInput(payload: SimulationRequest): ValidationR
   const fieldErrors: ValidationFieldErrors = {};
   const summary: string[] = [];
 
-  const pc1Ip = validateIPv4("pc1.ip", payload.pc1.ip, fieldErrors);
-  const pc1Mask = validateMask("pc1.mask", payload.pc1.mask, fieldErrors);
-  const pc1Gateway = validateIPv4("pc1.gateway", payload.pc1.gateway, fieldErrors);
+  const pc1Ip = validateIPv4("pc1.ip", payload.pc1.ip, fieldErrors, summary);
+  const pc1Mask = validateMask("pc1.mask", payload.pc1.mask, fieldErrors, summary);
+  const pc1Gateway = validateIPv4("pc1.gateway", payload.pc1.gateway, fieldErrors, summary);
 
-  const pc2Ip = validateIPv4("pc2.ip", payload.pc2.ip, fieldErrors);
-  const pc2Mask = validateMask("pc2.mask", payload.pc2.mask, fieldErrors);
-  const pc2Gateway = validateIPv4("pc2.gateway", payload.pc2.gateway, fieldErrors);
+  const pc2Ip = validateIPv4("pc2.ip", payload.pc2.ip, fieldErrors, summary);
+  const pc2Mask = validateMask("pc2.mask", payload.pc2.mask, fieldErrors, summary);
+  const pc2Gateway = validateIPv4("pc2.gateway", payload.pc2.gateway, fieldErrors, summary);
 
-  const eth0Ip = validateIPv4("router.eth0.ip", payload.router.eth0.ip, fieldErrors);
-  const eth0Mask = validateMask("router.eth0.mask", payload.router.eth0.mask, fieldErrors);
-  const eth1Ip = validateIPv4("router.eth1.ip", payload.router.eth1.ip, fieldErrors);
-  const eth1Mask = validateMask("router.eth1.mask", payload.router.eth1.mask, fieldErrors);
+  const eth0Ip = validateIPv4("router.eth0.ip", payload.router.eth0.ip, fieldErrors, summary);
+  const eth0Mask = validateMask("router.eth0.mask", payload.router.eth0.mask, fieldErrors, summary);
+  const eth1Ip = validateIPv4("router.eth1.ip", payload.router.eth1.ip, fieldErrors, summary);
+  const eth1Mask = validateMask("router.eth1.mask", payload.router.eth1.mask, fieldErrors, summary);
 
   if (!payload.packet.transport) {
     addError(fieldErrors, summary, "packet.transport", "Debes seleccionar TCP, UDP o ICMP.");
@@ -82,11 +82,12 @@ export function validateSimulationInput(payload: SimulationRequest): ValidationR
 function validateIPv4(
   key: ValidationFieldKey,
   value: string,
-  fieldErrors: ValidationFieldErrors
+  fieldErrors: ValidationFieldErrors,
+  summary: string[]
 ): Octets | null {
   const parsed = parseIPv4(value);
   if (!parsed) {
-    fieldErrors[key] = "Formato IPv4 invalido (ej: 192.168.1.10).";
+    addError(fieldErrors, summary, key, "Formato IPv4 invalido (ej: 192.168.1.10).");
     return null;
   }
   return parsed;
@@ -95,11 +96,12 @@ function validateIPv4(
 function validateMask(
   key: ValidationFieldKey,
   value: string,
-  fieldErrors: ValidationFieldErrors
+  fieldErrors: ValidationFieldErrors,
+  summary: string[]
 ): Octets | null {
   const parsed = parseIPv4(value);
   if (!parsed || !isMask(parsed)) {
-    fieldErrors[key] = "Mascara invalida (ej: 255.255.255.0).";
+    addError(fieldErrors, summary, key, "Mascara invalida (ej: 255.255.255.0).");
     return null;
   }
   return parsed;

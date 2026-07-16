@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import { SimulationRequest } from "../types/simulation";
+import { normalizeSimulationResponse } from "./simulationApi";
+
+const request: SimulationRequest = {
+  pc1: { ip: "192.168.1.10", mask: "255.255.255.0", gateway: "192.168.1.1" },
+  pc2: { ip: "10.0.0.20", mask: "255.255.255.0", gateway: "10.0.0.1" },
+  router: {
+    eth0: { ip: "192.168.1.1", mask: "255.255.255.0" },
+    eth1: { ip: "10.0.0.1", mask: "255.255.255.0" }
+  },
+  packet: { transport: "TCP", destinationPort: "443" }
+};
+
+describe("normalizeSimulationResponse", () => {
+  it.each([
+    [false, false],
+    ["false", false],
+    [0, false],
+    ["0", false],
+    [true, true],
+    ["true", true],
+    [1, true],
+    ["1", true]
+  ])("normaliza el estado %s como %s", (input, expected) => {
+    const response = normalizeSimulationResponse({ delivered: input }, request);
+
+    expect(response.delivered).toBe(expected);
+  });
+
+  it("acepta los alias documentados del estado de entrega", () => {
+    const response = normalizeSimulationResponse({ packet_delivered: "false" }, request);
+
+    expect(response.delivered).toBe(false);
+  });
+
+  it.each([undefined, null, "yes", 2, {}, []])("rechaza el estado invalido %s", (input) => {
+    expect(() => normalizeSimulationResponse({ delivered: input }, request)).toThrow(
+      "estado de entrega invalido"
+    );
+  });
+});
