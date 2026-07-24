@@ -123,7 +123,7 @@ src/
 ## Flujo de uso
 
 1. El usuario configura PC1, PC2, Router1 y paquete.
-2. El frontend valida IP, mascara, gateway, transporte y puerto.
+2. El frontend comprueba los campos obligatorios y envia los valores al simulador.
 3. Al presionar `Simular paquete`, se envia un `POST /api/simulate`.
 4. El backend responde con resultado, pasos, protocolo y automatas.
 5. El frontend muestra:
@@ -191,10 +191,11 @@ El sistema trabaja con dos automatas:
 Valida configuracion y enrutamiento:
 
 ```text
-Inicio red -> IP origen -> Chequeo red -> Mascara valida -> Otra red -> Puerta enlace -> Ruta valida -> Entregado
+Inicio red -> IP origen -> IP destino -> Mascaras -> Transporte -> Puerto -> LAN diferentes -> Puerta enlace -> Ruta -> Entregado
 ```
 
-Tambien puede ir a `Rechazo red` cuando falla una validacion.
+Tambien puede ir al estado de `Rechazo permanente` cuando falla una validacion.
+El unico estado perteneciente a `F` es el estado de entrega.
 
 ### Automata de protocolo
 
@@ -203,6 +204,9 @@ Explica el comportamiento del protocolo detectado:
 - TCP / HTTP / HTTPS / FTP / SSH, etc.
 - UDP / DNS / DHCP / TFTP / NTP.
 - ICMP.
+
+La aplicacion infiere los protocolos de aplicacion a partir de los puertos
+convencionales. Esta regla es didactica y no inspecciona el contenido real del paquete.
 
 ## Pantallas y componentes
 
@@ -220,16 +224,26 @@ Explica el comportamiento del protocolo detectado:
 - `LineaTiempoPasos`: pasos textuales del proceso.
 - `ModalEmergente`: modales accesibles.
 
-## Validaciones del frontend
+## Validacion y separacion de responsabilidades
 
-Antes de llamar al backend se valida:
+Antes de llamar al backend, el frontend solo comprueba:
 
-- formato IPv4
-- mascara IPv4
-- gateway
-- transporte permitido (`TCP`, `UDP`, `ICMP`)
-- puerto requerido para `TCP` y `UDP`
-- rango de puerto `0` a `65535`
+- campos obligatorios
+- transporte seleccionado
+- puerto presente para `TCP` y `UDP`
+
+El backend y los automatas realizan las validaciones que deben formar parte de
+la traza educativa:
+
+- formato y rango IPv4
+- mascara contigua
+- IP de red o broadcast
+- direcciones duplicadas
+- coherencia de mascaras por LAN
+- redes superpuestas
+- gateway e interfaces del router
+- transporte y rango de puerto
+- ruta directamente conectada
 
 ## Modo mock
 
@@ -264,6 +278,8 @@ npm audit --audit-level=moderate
 
 Estado verificado:
 
+- Tests frontend: 21 OK.
+- Lint frontend: OK.
 - Build frontend: OK.
 - Conexion esperada con backend: `http://localhost:8080`.
 - Audit NPM: 0 vulnerabilidades moderadas o superiores.

@@ -10,14 +10,16 @@ const DEVICE_LABELS: Record<string, string> = {
 
 const STATE_LABELS: Record<string, string> = {
   q0: "Inicio red",
-  q1: "IP origen",
-  q2: "Chequeo red",
-  q3: "Mascara valida",
-  q4: "Otra red",
-  q5: "Puerta enlace",
-  q6: "Ruta valida",
+  q1: "IP origen valida",
+  q2: "IP destino valida",
+  q3: "Mascaras validas",
+  q4: "Transporte valido",
+  q5: "Puerto validado",
+  q6: "LAN diferentes",
+  q7: "Puerta enlace",
+  q8: "Ruta valida",
   qFinal: "Entregado",
-  qError: "Rechazo red",
+  qError: "Rechazo permanente",
   p0: "Inicio protocolo",
   pL2: "Trama lista",
   pArpWait: "Espera ARP",
@@ -42,13 +44,23 @@ const STATE_LABELS: Record<string, string> = {
   pIcmpWait: "Espera ICMP",
   pIcmpOk: "ICMP correcto",
   pIcmpError: "Error ICMP",
-  pProtocolError: "Error protocolo"
+  pProtocolError: "Error protocolo",
+  pSink: "Rechazo permanente protocolo"
 };
 
 const TRANSITION_LABELS: Record<string, string> = {
   IP_ORIGEN_OK: "IP de origen valida",
   IP_DESTINO_OK: "IP de destino valida",
   MASCARA_OK: "Mascara valida",
+  TRANSPORTE_OK: "Transporte valido",
+  TRANSPORTE_INVALIDO: "Transporte invalido",
+  PUERTO_OK: "Puerto valido",
+  PUERTO_INVALIDO: "Puerto invalido",
+  PUERTO_NO_APLICA: "Puerto no aplica",
+  IP_HOST_NO_UTILIZABLE: "IP de red o broadcast",
+  IP_DUPLICADA: "IP duplicada",
+  MASCARAS_INCOHERENTES: "Mascaras incoherentes",
+  REDES_SUPERPUESTAS: "Redes superpuestas",
   DISTINTA_RED: "Destino en otra red",
   GATEWAY_OK: "Puerta de enlace valida",
   DESTINO_ALCANZADO: "Destino alcanzado",

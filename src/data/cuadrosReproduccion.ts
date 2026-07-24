@@ -15,6 +15,9 @@ const NETWORK_TRANSITION_EXPLANATIONS: Record<string, string> = {
   IP_ORIGEN_OK: "PC1 valida que su IP de origen es correcta y puede iniciar el envio.",
   IP_DESTINO_OK: "El sistema confirma que la IP de destino existe y tiene formato valido.",
   MASCARA_OK: "La mascara de red es coherente y se puede calcular pertenencia de red.",
+  TRANSPORTE_OK: "El paquete utiliza un transporte admitido por el simulador: TCP, UDP o ICMP.",
+  PUERTO_OK: "El puerto contiene un numero dentro del rango permitido.",
+  PUERTO_NO_APLICA: "ICMP no utiliza puertos de transporte, por lo que esta validacion no aplica.",
   DISTINTA_RED: "PC1 detecta que PC2 esta fuera de su red local y debe usar la puerta de enlace.",
   GATEWAY_OK: "La puerta de enlace es alcanzable desde PC1 y el paquete sale hacia el enrutador.",
   RUTA_OK: "El enrutador encuentra una ruta valida y reenvia hacia la red de PC2.",
@@ -26,6 +29,12 @@ const NETWORK_TRANSITION_EXPLANATIONS: Record<string, string> = {
   IP_ORIGEN_INVALIDA: "Error: la direccion IP de PC1 no es valida.",
   IP_DESTINO_INVALIDA: "Error: la direccion IP de PC2 no es valida.",
   MASCARA_INVALIDA: "Error: se detecto una mascara invalida.",
+  TRANSPORTE_INVALIDO: "Error: el transporte no es TCP, UDP ni ICMP.",
+  PUERTO_INVALIDO: "Error: el puerto no es numerico o esta fuera del rango 0-65535.",
+  IP_HOST_NO_UTILIZABLE: "Error: una IP asignada corresponde a la direccion de red o de broadcast.",
+  IP_DUPLICADA: "Error: dos equipos o interfaces tienen la misma direccion IP.",
+  MASCARAS_INCOHERENTES: "Error: una PC y la interfaz del router de su LAN utilizan mascaras diferentes.",
+  REDES_SUPERPUESTAS: "Error: las LAN de origen y destino se superponen y no pueden enrutarse como redes distintas.",
   MISMA_RED: "La topologia esperaba redes distintas para enrutar, pero quedaron en la misma red."
 };
 

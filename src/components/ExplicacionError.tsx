@@ -190,6 +190,12 @@ function explainTransition(transition: AutomataTransition): string {
     IP_ORIGEN_INVALIDA: "La IP de origen no tiene un formato valido para la simulacion.",
     IP_DESTINO_INVALIDA: "La IP de destino no tiene un formato valido para la simulacion.",
     MASCARA_INVALIDA: "Una mascara no permite calcular correctamente la pertenencia de red.",
+    TRANSPORTE_INVALIDO: "El transporte debe ser TCP, UDP o ICMP.",
+    PUERTO_INVALIDO: "El puerto debe ser numerico y estar dentro del rango 0-65535.",
+    IP_HOST_NO_UTILIZABLE: "Una IP asignada corresponde a una direccion de red o de broadcast.",
+    IP_DUPLICADA: "Dos equipos o interfaces intentan utilizar la misma direccion IP.",
+    MASCARAS_INCOHERENTES: "Una PC y la interfaz del router conectada a su LAN tienen mascaras diferentes.",
+    REDES_SUPERPUESTAS: "Las redes de origen y destino se superponen y no forman dos LAN enrutables distintas.",
     MISMA_RED: "La topologia esperaba enrutar entre redes distintas, pero origen y destino quedaron en la misma red.",
     PRECHECK_FAILED: "La simulacion detecto un problema antes de procesar el protocolo.",
     ARP_TIMEOUT_GATEWAY: "PC1 no pudo resolver la direccion de la puerta de enlace mediante ARP.",
@@ -229,6 +235,14 @@ function buildRecommendations(
       `La puerta de enlace de PC2 deberia coincidir con eth1 (${request.router.eth1.ip}).`,
       "Revisar que PC2 y eth1 pertenezcan a la misma red.",
       "Confirmar que el enrutador tenga una interfaz valida hacia la red destino."
+    ];
+  }
+
+  if (normalizedReason.includes("puerto") || symbol === "PUERTO_INVALIDO" || symbol === "TRANSPORTE_INVALIDO") {
+    return [
+      "Seleccionar TCP, UDP o ICMP como transporte.",
+      "Para TCP o UDP, ingresar un puerto numerico entre 0 y 65535.",
+      "Recordar que ICMP no utiliza puerto de transporte."
     ];
   }
 

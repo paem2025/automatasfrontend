@@ -13,7 +13,8 @@ interface RecorridoAutomataProps {
 export default function RecorridoAutomata({ automata, title, transitions }: RecorridoAutomataProps) {
   const [activeView, setActiveView] = useState<"graph" | "formal" | "table" | "trace">("graph");
   const [isDiagramOpen, setIsDiagramOpen] = useState(false);
-  const rejectionTransitions = automata?.transitions.filter((transition) => isRejectionState(transition.to)) ?? [];
+  const rejectionTransitions =
+    automata?.transitions.filter((transition) => !transition.implicit && isRejectionState(transition.to)) ?? [];
 
   return (
     <section className="panel">

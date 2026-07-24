@@ -379,7 +379,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 function decorateDefinitionTransitions(automata: AutomataDefinition, trace: AutomataTransition[]): AutomataTransition[] {
-  return automata.transitions.map((transition) => {
+  return automata.transitions.filter((transition) => !transition.implicit).map((transition) => {
     const used = trace.find((item) => item.from === transition.from && item.symbol === transition.symbol && item.to === transition.to);
     return {
       ...transition,

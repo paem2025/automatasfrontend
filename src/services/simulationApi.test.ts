@@ -34,6 +34,31 @@ describe("normalizeSimulationResponse", () => {
     expect(response.delivered).toBe(false);
   });
 
+  it("conserva el estado de rechazo permanente y las transiciones implicitas del AFD", () => {
+    const response = normalizeSimulationResponse(
+      {
+        delivered: true,
+        networkAutomata: {
+          id: "red",
+          name: "AF de red",
+          states: ["q0", "qFinal", "qError"],
+          alphabet: ["OK"],
+          initialState: "q0",
+          finalStates: ["qFinal"],
+          sinkState: "qError",
+          transitions: [
+            { from: "q0", symbol: "OK", to: "qFinal" },
+            { from: "qError", symbol: "OK", to: "qError", implicit: true }
+          ]
+        }
+      },
+      request
+    );
+
+    expect(response.networkAutomata?.sinkState).toBe("qError");
+    expect(response.networkAutomata?.transitions.at(-1)?.implicit).toBe(true);
+  });
+
   it.each([undefined, null, "yes", 2, {}, []])("rechaza el estado invalido %s", (input) => {
     expect(() => normalizeSimulationResponse({ delivered: input }, request)).toThrow(
       "estado de entrega invalido"

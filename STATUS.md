@@ -1,6 +1,6 @@
 # Estado del proyecto frontend
 
-Fecha de verificacion: 2026-06-08
+Fecha de verificacion: 2026-07-24
 
 ## Estado general
 
@@ -14,7 +14,8 @@ Fecha de verificacion: 2026-06-08
 ## Flujo implementado
 
 - Configuracion de PC1, PC2, Router1 y paquete.
-- Validacion previa de IP, mascara, gateway, transporte y puerto.
+- Control previo de campos obligatorios; las reglas de IP, mascara, gateway,
+  transporte y puerto se resuelven dentro del automata para mostrar su rechazo.
 - Simulacion contra `POST /api/simulate`.
 - Visualizacion de topologia.
 - Resultado de entrega o rechazo.
@@ -25,6 +26,8 @@ Fecha de verificacion: 2026-06-08
 - Tabla delta separada.
 - Modal de automata completo.
 - Panel de transiciones hacia rechazo.
+- AFD total con estado de rechazo permanente y un unico conjunto de aceptacion.
+- Validacion de IP de red/broadcast, duplicados, coherencia de mascaras y redes superpuestas.
 - Exportacion JSON y TXT.
 
 ## Integracion verificada
@@ -35,9 +38,11 @@ Fecha de verificacion: 2026-06-08
 
 ## Verificacion tecnica
 
+- Frontend `npm test`: 21 tests OK.
+- Frontend `npm run lint`: OK.
 - Frontend `npm run build`: OK.
 - Frontend `npm audit --audit-level=moderate`: 0 vulnerabilidades.
-- Backend `npm test`: 17 tests OK.
+- Backend `npm test`: 28 tests OK.
 - Backend `npm run build`: OK.
 - Backend `npm audit --audit-level=moderate`: 0 vulnerabilidades.
 

@@ -48,6 +48,7 @@ export interface AutomataDefinitionTransition {
   from: string;
   symbol: string;
   to: string;
+  implicit?: boolean;
 }
 
 export interface AutomataDefinition {
@@ -58,6 +59,7 @@ export interface AutomataDefinition {
   initialState: string;
   finalStates: string[];
   transitions: AutomataDefinitionTransition[];
+  sinkState?: string;
 }
 
 export interface SimulationResponse {

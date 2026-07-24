@@ -21,25 +21,24 @@ describe("validateSimulationInput", () => {
     });
   });
 
-  it("rechaza IPv4 y mascaras invalidas", () => {
+  it("permite que el automata evalúe IPv4 y mascaras invalidas", () => {
     const result = validateSimulationInput({
       ...validRequest,
       pc1: { ...validRequest.pc1, ip: "999.1.1.1", mask: "255.0.255.0" }
     });
 
-    expect(result.valid).toBe(false);
-    expect(result.fieldErrors["pc1.ip"]).toBeDefined();
-    expect(result.fieldErrors["pc1.mask"]).toBeDefined();
+    expect(result.valid).toBe(true);
+    expect(result.fieldErrors).toEqual({});
   });
 
-  it("rechaza puertos fuera de rango", () => {
+  it("permite que el automata evalúe puertos fuera de rango", () => {
     const result = validateSimulationInput({
       ...validRequest,
       packet: { transport: "UDP", destinationPort: "65536" }
     });
 
-    expect(result.valid).toBe(false);
-    expect(result.fieldErrors["packet.destinationPort"]).toContain("0 y 65535");
+    expect(result.valid).toBe(true);
+    expect(result.fieldErrors).toEqual({});
   });
 
   it("acepta ICMP sin puerto", () => {
@@ -49,5 +48,17 @@ describe("validateSimulationInput", () => {
     });
 
     expect(result.valid).toBe(true);
+  });
+
+  it("bloquea solamente campos obligatorios vacios", () => {
+    const result = validateSimulationInput({
+      ...validRequest,
+      pc1: { ...validRequest.pc1, ip: "" },
+      packet: { transport: "TCP", destinationPort: "" }
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.fieldErrors["pc1.ip"]).toBeDefined();
+    expect(result.fieldErrors["packet.destinationPort"]).toBeDefined();
   });
 });

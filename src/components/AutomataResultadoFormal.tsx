@@ -67,6 +67,12 @@ export default function AutomataResultadoFormal({ automata, title, transitions, 
               El recorrido parte desde <strong>{formatAutomataState(model.startState)}</strong> y termina en{" "}
               <strong>{formatAutomataState(model.lastState)}</strong>.
             </p>
+            {automata?.sinkState && (
+              <p>
+                La funcion delta es total: toda combinacion no dibujada explicitamente conduce al estado de rechazo permanente{" "}
+                <strong>{formatAutomataState(automata.sinkState)}</strong>.
+              </p>
+            )}
           </article>
 
           <article className="formal-section formal-delta-card">
@@ -148,7 +154,7 @@ function buildCompleteModel(automata: AutomataDefinition, trace: AutomataTransit
   return {
     accepted,
     alphabet: automata.alphabet,
-    deltaLines: automata.transitions.map((transition) => {
+    deltaLines: automata.transitions.filter((transition) => !transition.implicit).map((transition) => {
       const traceTransition = trace.find((item) => item.from === transition.from && item.symbol === transition.symbol && item.to === transition.to);
       return {
         ...transition,

@@ -92,7 +92,7 @@ export function normalizeSimulationResponse(
 
   const networkAutomataTrace =
     readTransitions(record.networkAutomataTrace ?? record.network_automata_trace) ??
-    defaultNetworkTransitions(delivered);
+    defaultNetworkTransitions(request.packet, delivered);
 
   const protocolAutomataTrace =
     readTransitions(record.protocolAutomataTrace ?? record.protocol_automata_trace) ??
@@ -125,6 +125,7 @@ function readAutomataDefinition(value: unknown): AutomataDefinition | undefined 
   const alphabet = readStringArray(record.alphabet);
   const initialState = readString(record.initialState ?? record.initial_state);
   const finalStates = readStringArray(record.finalStates ?? record.final_states);
+  const sinkState = readString(record.sinkState ?? record.sink_state) ?? undefined;
 
   if (!states || !alphabet || !initialState || !finalStates) {
     return undefined;
@@ -149,9 +150,14 @@ function readAutomataDefinition(value: unknown): AutomataDefinition | undefined 
         return null;
       }
 
-      return { from, symbol, to };
+      return {
+        from,
+        symbol,
+        to,
+        implicit: transition.implicit === true
+      };
     })
-    .filter((item): item is { from: string; symbol: string; to: string } => item !== null);
+    .filter((item): item is { from: string; symbol: string; to: string; implicit: boolean } => item !== null);
 
   if (transitions.length === 0) {
     return undefined;
@@ -164,7 +170,8 @@ function readAutomataDefinition(value: unknown): AutomataDefinition | undefined 
     alphabet,
     initialState,
     finalStates,
-    transitions
+    transitions,
+    sinkState
   };
 }
 
@@ -285,13 +292,15 @@ function defaultSteps(request: SimulationRequest, delivered: boolean, reason: st
   if (delivered) {
     return [
       { description: "1. PC1 valida su direccion IP.", status: "ok" },
-      { description: "2. PC1 valida su mascara.", status: "ok" },
-      { description: "3. PC1 detecta que PC2 esta en otra red.", status: "ok" },
-      { description: "4. PC1 envia el paquete a la puerta de enlace.", status: "ok" },
-      { description: "5. El enrutador busca una ruta hacia la red destino.", status: "ok" },
-      { description: "6. El enrutador reenvia el paquete.", status: "ok" },
-      { description: "7. PC2 recibe el paquete.", status: "ok" },
-      { description: `8. Se detecta el protocolo ${formatProtocolName(protocol)}.`, status: "ok" }
+      { description: "2. PC1 valida la IP de destino.", status: "ok" },
+      { description: "3. Se validan las mascaras.", status: "ok" },
+      { description: `4. Se valida el transporte ${request.packet.transport}.`, status: "ok" },
+      { description: "5. Se valida el puerto de destino.", status: "ok" },
+      { description: "6. Se comprueba la coherencia de las dos LAN.", status: "ok" },
+      { description: "7. PC1 envia el paquete a la puerta de enlace.", status: "ok" },
+      { description: "8. El enrutador encuentra una ruta directamente conectada.", status: "ok" },
+      { description: "9. PC2 recibe el paquete.", status: "ok" },
+      { description: `10. Se detecta el protocolo ${formatProtocolName(protocol)}.`, status: "ok" }
     ];
   }
 
@@ -303,16 +312,25 @@ function defaultSteps(request: SimulationRequest, delivered: boolean, reason: st
   ];
 }
 
-function defaultNetworkTransitions(delivered: boolean): AutomataTransition[] {
+function defaultNetworkTransitions(packet: PacketConfig, delivered: boolean): AutomataTransition[] {
+  const portTransition: AutomataTransition = {
+    from: "q4",
+    symbol: packet.transport === "ICMP" ? "PUERTO_NO_APLICA" : "PUERTO_OK",
+    to: "q5",
+    status: "ok"
+  };
+
   if (delivered) {
     return [
       { from: "q0", symbol: "IP_ORIGEN_OK", to: "q1", status: "ok" },
       { from: "q1", symbol: "IP_DESTINO_OK", to: "q2", status: "ok" },
       { from: "q2", symbol: "MASCARA_OK", to: "q3", status: "ok" },
-      { from: "q3", symbol: "DISTINTA_RED", to: "q4", status: "ok" },
-      { from: "q4", symbol: "GATEWAY_OK", to: "q5", status: "ok" },
-      { from: "q5", symbol: "RUTA_OK", to: "q6", status: "ok" },
-      { from: "q6", symbol: "DESTINO_ALCANZADO", to: "qFinal", status: "ok" }
+      { from: "q3", symbol: "TRANSPORTE_OK", to: "q4", status: "ok" },
+      portTransition,
+      { from: "q5", symbol: "DISTINTA_RED", to: "q6", status: "ok" },
+      { from: "q6", symbol: "GATEWAY_OK", to: "q7", status: "ok" },
+      { from: "q7", symbol: "RUTA_OK", to: "q8", status: "ok" },
+      { from: "q8", symbol: "DESTINO_ALCANZADO", to: "qFinal", status: "ok" }
     ];
   }
 
@@ -320,8 +338,10 @@ function defaultNetworkTransitions(delivered: boolean): AutomataTransition[] {
     { from: "q0", symbol: "IP_ORIGEN_OK", to: "q1", status: "ok" },
     { from: "q1", symbol: "IP_DESTINO_OK", to: "q2", status: "ok" },
     { from: "q2", symbol: "MASCARA_OK", to: "q3", status: "ok" },
-    { from: "q3", symbol: "DISTINTA_RED", to: "q4", status: "ok" },
-    { from: "q4", symbol: "GATEWAY_FUERA_DE_RED", to: "qError", status: "error" }
+    { from: "q3", symbol: "TRANSPORTE_OK", to: "q4", status: "ok" },
+    portTransition,
+    { from: "q5", symbol: "DISTINTA_RED", to: "q6", status: "ok" },
+    { from: "q6", symbol: "GATEWAY_FUERA_DE_RED", to: "qError", status: "error" }
   ];
 }
 
@@ -447,12 +467,12 @@ async function mockSimulation(request: SimulationRequest): Promise<SimulationRes
     reachedPath: canonicalPath,
     fullPath: canonicalPath,
     detectedProtocol: protocol,
-    reason: `Transporte ${request.packet.transport} con puerto ${request.packet.destinationPort} corresponde a ${formatProtocolName(
+    reason: `Transporte ${request.packet.transport} con puerto ${request.packet.destinationPort} se infiere como ${formatProtocolName(
       protocol
-    )}.`,
+    )} mediante puertos convencionales con fines didacticos.`,
     steps: defaultSteps(request, true, ""),
     networkAutomata: defaultNetworkAutomataDefinition,
-    networkAutomataTrace: defaultNetworkTransitions(true),
+    networkAutomataTrace: defaultNetworkTransitions(request.packet, true),
     protocolAutomata: buildDefaultProtocolAutomataDefinition(request.packet, protocol, true),
     protocolAutomataTrace: defaultProtocolTransitions(request.packet, protocol, true)
   };
@@ -473,56 +493,82 @@ function droppedMockResponse(
     reason,
     steps: defaultSteps(request, false, reason),
     networkAutomata: defaultNetworkAutomataDefinition,
-    networkAutomataTrace: defaultNetworkTransitions(false),
+    networkAutomataTrace: defaultNetworkTransitions(request.packet, false),
     protocolAutomata: buildDefaultProtocolAutomataDefinition(request.packet, protocol, false),
     protocolAutomataTrace: defaultProtocolTransitions(request.packet, protocol, false, reason)
   };
 }
 
+const defaultNetworkStates = ["q0", "q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8", "qFinal", "qError"];
+const defaultNetworkAlphabet = [
+  "IP_ORIGEN_OK",
+  "IP_ORIGEN_INVALIDA",
+  "IP_DESTINO_OK",
+  "IP_DESTINO_INVALIDA",
+  "MASCARA_OK",
+  "MASCARA_INVALIDA",
+  "TRANSPORTE_OK",
+  "TRANSPORTE_INVALIDO",
+  "PUERTO_OK",
+  "PUERTO_INVALIDO",
+  "PUERTO_NO_APLICA",
+  "ROUTER_IP_INVALIDA",
+  "IP_HOST_NO_UTILIZABLE",
+  "IP_DUPLICADA",
+  "MASCARAS_INCOHERENTES",
+  "REDES_SUPERPUESTAS",
+  "DISTINTA_RED",
+  "GATEWAY_FORMATO_INVALIDO",
+  "GATEWAY_FUERA_DE_RED",
+  "GATEWAY_NO_CORRESPONDE_ROUTER",
+  "GATEWAY_OK",
+  "RUTA_OK",
+  "RUTA_NO_ENCONTRADA",
+  "RUTA_DESTINO_INVALIDA",
+  "DESTINO_ALCANZADO"
+];
+const defaultNetworkExplicitTransitions = [
+  { from: "q0", symbol: "IP_ORIGEN_OK", to: "q1" },
+  { from: "q0", symbol: "IP_ORIGEN_INVALIDA", to: "qError" },
+  { from: "q1", symbol: "IP_DESTINO_OK", to: "q2" },
+  { from: "q1", symbol: "IP_DESTINO_INVALIDA", to: "qError" },
+  { from: "q2", symbol: "MASCARA_OK", to: "q3" },
+  { from: "q2", symbol: "MASCARA_INVALIDA", to: "qError" },
+  { from: "q3", symbol: "TRANSPORTE_OK", to: "q4" },
+  { from: "q3", symbol: "TRANSPORTE_INVALIDO", to: "qError" },
+  { from: "q4", symbol: "PUERTO_OK", to: "q5" },
+  { from: "q4", symbol: "PUERTO_NO_APLICA", to: "q5" },
+  { from: "q4", symbol: "PUERTO_INVALIDO", to: "qError" },
+  { from: "q5", symbol: "ROUTER_IP_INVALIDA", to: "qError" },
+  { from: "q5", symbol: "IP_HOST_NO_UTILIZABLE", to: "qError" },
+  { from: "q5", symbol: "IP_DUPLICADA", to: "qError" },
+  { from: "q5", symbol: "MASCARAS_INCOHERENTES", to: "qError" },
+  { from: "q5", symbol: "REDES_SUPERPUESTAS", to: "qError" },
+  { from: "q5", symbol: "DISTINTA_RED", to: "q6" },
+  { from: "q6", symbol: "GATEWAY_FORMATO_INVALIDO", to: "qError" },
+  { from: "q6", symbol: "GATEWAY_FUERA_DE_RED", to: "qError" },
+  { from: "q6", symbol: "GATEWAY_NO_CORRESPONDE_ROUTER", to: "qError" },
+  { from: "q6", symbol: "GATEWAY_OK", to: "q7" },
+  { from: "q7", symbol: "RUTA_OK", to: "q8" },
+  { from: "q7", symbol: "RUTA_NO_ENCONTRADA", to: "qError" },
+  { from: "q7", symbol: "RUTA_DESTINO_INVALIDA", to: "qError" },
+  { from: "q8", symbol: "DESTINO_ALCANZADO", to: "qFinal" }
+];
+
 const defaultNetworkAutomataDefinition: AutomataDefinition = {
   id: "network-routing-af",
   name: "AF de red",
-  states: ["q0", "q1", "q2", "q3", "q4", "q5", "q6", "qFinal", "qError"],
-  alphabet: [
-    "IP_ORIGEN_OK",
-    "IP_ORIGEN_INVALIDA",
-    "IP_DESTINO_OK",
-    "IP_DESTINO_INVALIDA",
-    "MASCARA_OK",
-    "MASCARA_INVALIDA",
-    "ROUTER_IP_INVALIDA",
-    "DISTINTA_RED",
-    "MISMA_RED",
-    "GATEWAY_FORMATO_INVALIDO",
-    "GATEWAY_FUERA_DE_RED",
-    "GATEWAY_NO_CORRESPONDE_ROUTER",
-    "GATEWAY_OK",
-    "RUTA_OK",
-    "RUTA_NO_ENCONTRADA",
-    "RUTA_DESTINO_INVALIDA",
-    "DESTINO_ALCANZADO"
-  ],
+  states: defaultNetworkStates,
+  alphabet: defaultNetworkAlphabet,
   initialState: "q0",
   finalStates: ["qFinal"],
-  transitions: [
-    { from: "q0", symbol: "IP_ORIGEN_OK", to: "q1" },
-    { from: "q0", symbol: "IP_ORIGEN_INVALIDA", to: "qError" },
-    { from: "q1", symbol: "IP_DESTINO_OK", to: "q2" },
-    { from: "q1", symbol: "IP_DESTINO_INVALIDA", to: "qError" },
-    { from: "q2", symbol: "MASCARA_OK", to: "q3" },
-    { from: "q2", symbol: "MASCARA_INVALIDA", to: "qError" },
-    { from: "q3", symbol: "ROUTER_IP_INVALIDA", to: "qError" },
-    { from: "q3", symbol: "DISTINTA_RED", to: "q4" },
-    { from: "q3", symbol: "MISMA_RED", to: "qError" },
-    { from: "q4", symbol: "GATEWAY_FORMATO_INVALIDO", to: "qError" },
-    { from: "q4", symbol: "GATEWAY_FUERA_DE_RED", to: "qError" },
-    { from: "q4", symbol: "GATEWAY_NO_CORRESPONDE_ROUTER", to: "qError" },
-    { from: "q4", symbol: "GATEWAY_OK", to: "q5" },
-    { from: "q5", symbol: "RUTA_OK", to: "q6" },
-    { from: "q5", symbol: "RUTA_NO_ENCONTRADA", to: "qError" },
-    { from: "q5", symbol: "RUTA_DESTINO_INVALIDA", to: "qError" },
-    { from: "q6", symbol: "DESTINO_ALCANZADO", to: "qFinal" }
-  ]
+  transitions: completeDefinitionTransitions(
+    defaultNetworkStates,
+    defaultNetworkAlphabet,
+    defaultNetworkExplicitTransitions,
+    "qError"
+  ),
+  sinkState: "qError"
 };
 
 function buildDefaultProtocolAutomataDefinition(packet: PacketConfig, detectedProtocol: string, delivered: boolean): AutomataDefinition {
@@ -539,11 +585,17 @@ function buildDefaultProtocolAutomataDefinition(packet: PacketConfig, detectedPr
   return {
     id: `protocol-af-${packet.transport.toLowerCase()}`,
     name: `AF de protocolo ${detectedProtocol}`,
-    states,
+    states: [...states, "pSink"],
     alphabet,
     initialState: transitions[0]?.from ?? "p0",
-    finalStates: [transitions[transitions.length - 1]?.to ?? "pProtocolError"],
-    transitions: transitions.map(({ from, symbol, to }) => ({ from, symbol, to }))
+    finalStates: delivered ? [transitions[transitions.length - 1]?.to ?? "pProtocolError"] : [],
+    transitions: completeDefinitionTransitions(
+      [...states, "pSink"],
+      alphabet,
+      transitions.map(({ from, symbol, to }) => ({ from, symbol, to })),
+      "pSink"
+    ),
+    sinkState: "pSink"
   };
 }
 
@@ -724,4 +776,29 @@ function appendUnique(values: string[], value: string) {
   if (!values.includes(value)) {
     values.push(value);
   }
+}
+
+function completeDefinitionTransitions(
+  states: string[],
+  alphabet: string[],
+  explicitTransitions: AutomataDefinition["transitions"],
+  sinkState: string
+): AutomataDefinition["transitions"] {
+  const completed = [...explicitTransitions];
+  const defined = new Set(explicitTransitions.map((transition) => `${transition.from}::${transition.symbol}`));
+
+  states.forEach((state) => {
+    alphabet.forEach((symbol) => {
+      if (!defined.has(`${state}::${symbol}`)) {
+        completed.push({
+          from: state,
+          symbol,
+          to: sinkState,
+          implicit: true
+        });
+      }
+    });
+  });
+
+  return completed;
 }
