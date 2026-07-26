@@ -15,9 +15,8 @@ const NETWORK_TRANSITION_EXPLANATIONS: Record<string, string> = {
   IP_ORIGEN_OK: "PC1 valida que su IP de origen es correcta y puede iniciar el envio.",
   IP_DESTINO_OK: "El sistema confirma que la IP de destino existe y tiene formato valido.",
   MASCARA_OK: "La mascara de red es coherente y se puede calcular pertenencia de red.",
-  TRANSPORTE_OK: "El paquete utiliza un transporte admitido por el simulador: TCP, UDP o ICMP.",
+  TRANSPORTE_OK: "El paquete utiliza un transporte admitido por el simulador: TCP o UDP.",
   PUERTO_OK: "El puerto contiene un numero dentro del rango permitido.",
-  PUERTO_NO_APLICA: "ICMP no utiliza puertos de transporte, por lo que esta validacion no aplica.",
   DISTINTA_RED: "PC1 detecta que PC2 esta fuera de su red local y debe usar la puerta de enlace.",
   GATEWAY_OK: "La puerta de enlace es alcanzable desde PC1 y el paquete sale hacia el enrutador.",
   RUTA_OK: "El enrutador encuentra una ruta valida y reenvia hacia la red de PC2.",
@@ -29,7 +28,7 @@ const NETWORK_TRANSITION_EXPLANATIONS: Record<string, string> = {
   IP_ORIGEN_INVALIDA: "Error: la direccion IP de PC1 no es valida.",
   IP_DESTINO_INVALIDA: "Error: la direccion IP de PC2 no es valida.",
   MASCARA_INVALIDA: "Error: se detecto una mascara invalida.",
-  TRANSPORTE_INVALIDO: "Error: el transporte no es TCP, UDP ni ICMP.",
+  TRANSPORTE_INVALIDO: "Error: el transporte no es TCP ni UDP.",
   PUERTO_INVALIDO: "Error: el puerto no es numerico o esta fuera del rango 0-65535.",
   IP_HOST_NO_UTILIZABLE: "Error: una IP asignada corresponde a la direccion de red o de broadcast.",
   IP_DUPLICADA: "Error: dos equipos o interfaces tienen la misma direccion IP.",
@@ -119,11 +118,7 @@ function describeProtocolTransition(transition: AutomataTransition): string {
     DHCP_OFFER: "Un servidor DHCP ofrece parametros de red.",
     DHCP_REQUEST: "El cliente solicita formalmente la oferta recibida.",
     DHCP_ACK: "El servidor confirma la concesion DHCP (ACK).",
-    DHCP_TIMEOUT: "No se completo el intercambio DHCP.",
-    ICMP_ECHO_REQUEST: "Se envia una solicitud de eco ICMP.",
-    ICMP_ECHO_REPLY: "Se recibe una respuesta de eco ICMP desde destino.",
-    ICMP_DESTINATION_UNREACHABLE: "Un nodo reporta destino inalcanzable via ICMP.",
-    ICMP_TIME_EXCEEDED: "Un nodo reporta tiempo de vida agotado via ICMP."
+    DHCP_TIMEOUT: "No se completo el intercambio DHCP."
   };
 
   const mapped = protocolStepExplanations[transition.symbol];
@@ -141,9 +136,6 @@ function describeProtocolTransition(transition: AutomataTransition): string {
   }
   if (transition.symbol === "UDP") {
     return "Se identifica que el paquete usa transporte UDP.";
-  }
-  if (transition.symbol === "ICMP") {
-    return "Se identifica trafico ICMP sin puertos de aplicacion.";
   }
   if (transition.symbol.startsWith("PUERTO_")) {
     const port = transition.symbol.replace("PUERTO_", "");

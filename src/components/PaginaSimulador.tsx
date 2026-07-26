@@ -38,6 +38,8 @@ type ModalView =
   | "errorDetails"
   | null;
 
+type SelectedScenario = "success" | "failure" | null;
+
 interface StoredConfiguration {
   pc1: PcConfig;
   pc2: PcConfig;
@@ -68,6 +70,7 @@ export default function PaginaSimulador() {
   const [shouldRevealResultOnPlaybackEnd, setShouldRevealResultOnPlaybackEnd] = useState(false);
   const [validationErrors, setValidationErrors] = useState<ValidationFieldErrors>({});
   const [validationSummary, setValidationSummary] = useState<string[]>([]);
+  const [selectedScenario, setSelectedScenario] = useState<SelectedScenario>(null);
 
   const requestPayload = useMemo<SimulationRequest>(
     () => ({
@@ -170,11 +173,17 @@ export default function PaginaSimulador() {
     setValidationSummary([]);
   }
 
-  function applyScenario(scenario: SimulationRequest) {
+  function applyScenario(scenario: SimulationRequest, selection: Exclude<SelectedScenario, null>) {
     setPc1(scenario.pc1);
     setPc2(scenario.pc2);
     setRouter(scenario.router);
     setPacket(scenario.packet);
+    setSelectedScenario(selection);
+    setResult(null);
+    setApiError(null);
+    setPlaybackIndex(0);
+    setIsPlaybackPlaying(false);
+    setShouldRevealResultOnPlaybackEnd(false);
     clearValidationFeedback();
   }
 
@@ -216,7 +225,7 @@ export default function PaginaSimulador() {
     await runSimulation();
   }
 
-  function exportReport(format: "json" | "txt") {
+  function exportTextReport() {
     if (!result && !apiError) {
       return;
     }
@@ -230,15 +239,6 @@ export default function PaginaSimulador() {
     };
 
     const suffix = new Date().toISOString().replace(/:/g, "-");
-    if (format === "json") {
-      downloadFile(
-        `simulador-automatas-red-reporte-${suffix}.json`,
-        JSON.stringify(reportData, null, 2),
-        "application/json;charset=utf-8"
-      );
-      return;
-    }
-
     downloadFile(
       `simulador-automatas-red-reporte-${suffix}.txt`,
       buildTextReport(reportData),
@@ -317,12 +317,35 @@ export default function PaginaSimulador() {
           <button className="hub-button hub-primary" type="button" onClick={() => setActiveModal("config")}>
             Configurar red
           </button>
-          <button className="hub-button" type="button" onClick={() => applyScenario(demoSuccessScenario)}>
-            Caso correcto
+          <button
+            className={`hub-button scenario-button scenario-button-success ${
+              selectedScenario === "success" ? "is-selected" : ""
+            }`}
+            type="button"
+            aria-pressed={selectedScenario === "success"}
+            onClick={() => applyScenario(demoSuccessScenario, "success")}
+          >
+            {selectedScenario === "success" ? "✓ Caso correcto cargado" : "Caso correcto"}
           </button>
-          <button className="hub-button" type="button" onClick={() => applyScenario(demoFailureScenario)}>
-            Caso con error
+          <button
+            className={`hub-button scenario-button scenario-button-failure ${
+              selectedScenario === "failure" ? "is-selected" : ""
+            }`}
+            type="button"
+            aria-pressed={selectedScenario === "failure"}
+            onClick={() => applyScenario(demoFailureScenario, "failure")}
+          >
+            {selectedScenario === "failure" ? "✓ Caso con error cargado" : "Caso con error"}
           </button>
+          {selectedScenario && (
+            <span
+              className={`scenario-confirmation scenario-confirmation-${selectedScenario}`}
+              role="status"
+              aria-live="polite"
+            >
+              Configuración cargada. Ahora presioná “Simular paquete”.
+            </span>
+          )}
           <button className="hub-button" type="button" disabled={!result} onClick={() => setActiveModal("playback")}>
             Ver transiciones
           </button>
@@ -341,10 +364,7 @@ export default function PaginaSimulador() {
           <button className="hub-button" type="button" disabled={!result} onClick={() => setActiveModal("protocolAutomata")}>
             Automata de protocolo
           </button>
-          <button className="hub-button" type="button" disabled={!result && !apiError} onClick={() => exportReport("json")}>
-            Exportar JSON
-          </button>
-          <button className="hub-button" type="button" disabled={!result && !apiError} onClick={() => exportReport("txt")}>
+          <button className="hub-button" type="button" disabled={!result && !apiError} onClick={exportTextReport}>
             Exportar TXT
           </button>
           <button className="simulate-button" type="button" onClick={() => void runSimulation()} disabled={isLoading}>
@@ -378,6 +398,7 @@ export default function PaginaSimulador() {
               config={pc1}
               onChange={(next) => {
                 setPc1(next);
+                setSelectedScenario(null);
                 clearValidationFeedback();
               }}
               errors={{
@@ -391,6 +412,7 @@ export default function PaginaSimulador() {
               config={pc2}
               onChange={(next) => {
                 setPc2(next);
+                setSelectedScenario(null);
                 clearValidationFeedback();
               }}
               errors={{
@@ -403,6 +425,7 @@ export default function PaginaSimulador() {
               config={router}
               onChange={(next) => {
                 setRouter(next);
+                setSelectedScenario(null);
                 clearValidationFeedback();
               }}
               errors={{
@@ -420,6 +443,7 @@ export default function PaginaSimulador() {
               config={packet}
               onChange={(next) => {
                 setPacket(next);
+                setSelectedScenario(null);
                 clearValidationFeedback();
               }}
               errors={{
@@ -616,7 +640,7 @@ function isPacketConfig(value: unknown): value is PacketConfig {
   const record = asObjectRecord(value);
   return Boolean(
     record &&
-      (record.transport === "TCP" || record.transport === "UDP" || record.transport === "ICMP") &&
+      (record.transport === "TCP" || record.transport === "UDP") &&
       typeof record.destinationPort === "string"
   );
 }

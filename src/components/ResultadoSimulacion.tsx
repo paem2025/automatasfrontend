@@ -88,7 +88,7 @@ export default function ResultadoSimulacion({
               <div>
                 <p className="result-action-kicker">AF de protocolo</p>
                 <h3>Estados de transporte</h3>
-                <p>Visualiza ARP, TCP/UDP/ICMP, puerto detectado y aceptacion o rechazo.</p>
+                <p>Visualiza ARP, TCP/UDP, puerto detectado y aceptacion o rechazo.</p>
               </div>
               <button className="hub-button hub-primary" type="button" onClick={onOpenProtocolAutomata}>
                 Ver automata de protocolo

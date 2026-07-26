@@ -11,7 +11,7 @@ interface RecorridoAutomataProps {
 }
 
 export default function RecorridoAutomata({ automata, title, transitions }: RecorridoAutomataProps) {
-  const [activeView, setActiveView] = useState<"graph" | "formal" | "table" | "trace">("graph");
+  const [activeView, setActiveView] = useState<"graph" | "formal" | "trace">("graph");
   const [isDiagramOpen, setIsDiagramOpen] = useState(false);
   const rejectionTransitions =
     automata?.transitions.filter((transition) => !transition.implicit && isRejectionState(transition.to)) ?? [];
@@ -42,13 +42,6 @@ export default function RecorridoAutomata({ automata, title, transitions }: Reco
               Vista formal
             </button>
             <button
-              className={`automata-view-tab ${activeView === "table" ? "automata-view-tab-active" : ""}`}
-              type="button"
-              onClick={() => setActiveView("table")}
-            >
-              Tabla delta
-            </button>
-            <button
               className={`automata-view-tab ${activeView === "trace" ? "automata-view-tab-active" : ""}`}
               type="button"
               onClick={() => setActiveView("trace")}
@@ -68,18 +61,14 @@ export default function RecorridoAutomata({ automata, title, transitions }: Reco
               )}
               <GrafoAutomata
                 title="Recorrido ejecutado"
-                subtitle="Camino real que siguio esta simulacion. Las tablas separadas muestran la definicion formal completa."
+                subtitle="Camino real que siguio esta simulacion. La vista formal muestra la definicion completa."
                 transitions={transitions}
               />
             </>
           )}
 
           {activeView === "formal" && (
-            <AutomataResultadoFormal automata={automata} title={title} transitions={transitions} view="formal" />
-          )}
-
-          {activeView === "table" && (
-            <AutomataResultadoFormal automata={automata} title={title} transitions={transitions} view="table" />
+            <AutomataResultadoFormal automata={automata} title={title} transitions={transitions} />
           )}
 
           {activeView === "trace" && (
@@ -116,7 +105,7 @@ export default function RecorridoAutomata({ automata, title, transitions }: Reco
                     labelMode="used"
                     layout="expanded"
                     title="Diagrama completo del automata"
-                    subtitle="Las aristas grises existen en delta pero no participaron en este recorrido. Sus etiquetas completas estan en la tabla delta."
+                    subtitle="Las aristas grises representan transiciones que no participaron en este recorrido."
                     transitions={transitions}
                   />
                   {rejectionTransitions.length > 0 && (

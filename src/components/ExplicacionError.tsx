@@ -190,7 +190,7 @@ function explainTransition(transition: AutomataTransition): string {
     IP_ORIGEN_INVALIDA: "La IP de origen no tiene un formato valido para la simulacion.",
     IP_DESTINO_INVALIDA: "La IP de destino no tiene un formato valido para la simulacion.",
     MASCARA_INVALIDA: "Una mascara no permite calcular correctamente la pertenencia de red.",
-    TRANSPORTE_INVALIDO: "El transporte debe ser TCP, UDP o ICMP.",
+    TRANSPORTE_INVALIDO: "El transporte debe ser TCP o UDP.",
     PUERTO_INVALIDO: "El puerto debe ser numerico y estar dentro del rango 0-65535.",
     IP_HOST_NO_UTILIZABLE: "Una IP asignada corresponde a una direccion de red o de broadcast.",
     IP_DUPLICADA: "Dos equipos o interfaces intentan utilizar la misma direccion IP.",
@@ -201,9 +201,7 @@ function explainTransition(transition: AutomataTransition): string {
     ARP_TIMEOUT_GATEWAY: "PC1 no pudo resolver la direccion de la puerta de enlace mediante ARP.",
     TCP_TIMEOUT: "No se completo la conexion TCP.",
     DNS_TIMEOUT: "No llego una respuesta DNS.",
-    DHCP_TIMEOUT: "No se completo el intercambio DHCP.",
-    ICMP_DESTINATION_UNREACHABLE: "La red informo que el destino no es alcanzable.",
-    ICMP_TIME_EXCEEDED: "El paquete excedio el tiempo de vida esperado."
+    DHCP_TIMEOUT: "No se completo el intercambio DHCP."
   };
 
   return explanations[transition.symbol] ?? "Esta transicion representa la condicion exacta que llevo al rechazo.";
@@ -240,9 +238,8 @@ function buildRecommendations(
 
   if (normalizedReason.includes("puerto") || symbol === "PUERTO_INVALIDO" || symbol === "TRANSPORTE_INVALIDO") {
     return [
-      "Seleccionar TCP, UDP o ICMP como transporte.",
-      "Para TCP o UDP, ingresar un puerto numerico entre 0 y 65535.",
-      "Recordar que ICMP no utiliza puerto de transporte."
+      "Seleccionar TCP o UDP como transporte.",
+      "Ingresar un puerto numerico entre 0 y 65535."
     ];
   }
 
@@ -262,7 +259,7 @@ function buildRecommendations(
     ];
   }
 
-  if (symbol.includes("DNS") || symbol.includes("DHCP") || symbol.includes("ICMP")) {
+  if (symbol.includes("DNS") || symbol.includes("DHCP")) {
     return [
       "Revisar que el transporte y el puerto coincidan con el protocolo esperado.",
       "Confirmar que el destino o servicio pueda responder.",

@@ -92,7 +92,7 @@ export function normalizeSimulationResponse(
 
   const networkAutomataTrace =
     readTransitions(record.networkAutomataTrace ?? record.network_automata_trace) ??
-    defaultNetworkTransitions(request.packet, delivered);
+    defaultNetworkTransitions(delivered);
 
   const protocolAutomataTrace =
     readTransitions(record.protocolAutomataTrace ?? record.protocol_automata_trace) ??
@@ -312,10 +312,10 @@ function defaultSteps(request: SimulationRequest, delivered: boolean, reason: st
   ];
 }
 
-function defaultNetworkTransitions(packet: PacketConfig, delivered: boolean): AutomataTransition[] {
+function defaultNetworkTransitions(delivered: boolean): AutomataTransition[] {
   const portTransition: AutomataTransition = {
     from: "q4",
-    symbol: packet.transport === "ICMP" ? "PUERTO_NO_APLICA" : "PUERTO_OK",
+    symbol: "PUERTO_OK",
     to: "q5",
     status: "ok"
   };
@@ -368,18 +368,10 @@ function defaultProtocolTransitions(
     return transitions.concat(buildTcpPhase(lastState, normalizedProtocol, delivered));
   }
 
-  if (packet.transport === "UDP") {
-    return transitions.concat(buildUdpPhase(lastState, detectedProtocol, normalizedProtocol, delivered));
-  }
-
-  return transitions.concat(buildIcmpPhase(lastState, delivered, failureReason));
+  return transitions.concat(buildUdpPhase(lastState, detectedProtocol, normalizedProtocol, delivered));
 }
 
 function detectApplicationProtocol(packet: PacketConfig): string {
-  if (packet.transport === "ICMP") {
-    return "ICMP";
-  }
-
   const port = Number(packet.destinationPort);
   const tcpMap: Record<number, string> = {
     20: "FTP-DATA",
@@ -472,7 +464,7 @@ async function mockSimulation(request: SimulationRequest): Promise<SimulationRes
     )} mediante puertos convencionales con fines didacticos.`,
     steps: defaultSteps(request, true, ""),
     networkAutomata: defaultNetworkAutomataDefinition,
-    networkAutomataTrace: defaultNetworkTransitions(request.packet, true),
+    networkAutomataTrace: defaultNetworkTransitions(true),
     protocolAutomata: buildDefaultProtocolAutomataDefinition(request.packet, protocol, true),
     protocolAutomataTrace: defaultProtocolTransitions(request.packet, protocol, true)
   };
@@ -493,7 +485,7 @@ function droppedMockResponse(
     reason,
     steps: defaultSteps(request, false, reason),
     networkAutomata: defaultNetworkAutomataDefinition,
-    networkAutomataTrace: defaultNetworkTransitions(request.packet, false),
+    networkAutomataTrace: defaultNetworkTransitions(false),
     protocolAutomata: buildDefaultProtocolAutomataDefinition(request.packet, protocol, false),
     protocolAutomataTrace: defaultProtocolTransitions(request.packet, protocol, false, reason)
   };
@@ -511,7 +503,6 @@ const defaultNetworkAlphabet = [
   "TRANSPORTE_INVALIDO",
   "PUERTO_OK",
   "PUERTO_INVALIDO",
-  "PUERTO_NO_APLICA",
   "ROUTER_IP_INVALIDA",
   "IP_HOST_NO_UTILIZABLE",
   "IP_DUPLICADA",
@@ -537,7 +528,6 @@ const defaultNetworkExplicitTransitions = [
   { from: "q3", symbol: "TRANSPORTE_OK", to: "q4" },
   { from: "q3", symbol: "TRANSPORTE_INVALIDO", to: "qError" },
   { from: "q4", symbol: "PUERTO_OK", to: "q5" },
-  { from: "q4", symbol: "PUERTO_NO_APLICA", to: "q5" },
   { from: "q4", symbol: "PUERTO_INVALIDO", to: "qError" },
   { from: "q5", symbol: "ROUTER_IP_INVALIDA", to: "qError" },
   { from: "q5", symbol: "IP_HOST_NO_UTILIZABLE", to: "qError" },
@@ -706,26 +696,6 @@ function buildUdpPhase(
       from: "pUdpTx",
       symbol: `APP_${normalizedProtocol}`,
       to: delivered ? `p${normalizedProtocol}` : "pUdpError",
-      status: delivered ? ("ok" as const) : ("error" as const)
-    }
-  ];
-}
-
-function buildIcmpPhase(
-  startState: string,
-  delivered: boolean,
-  failureReason: string
-): AutomataTransition[] {
-  const failureSymbol = failureReason.includes("ruta") || failureReason.includes("gateway") || failureReason.includes("puerta de enlace")
-    ? "ICMP_DESTINATION_UNREACHABLE"
-    : "ICMP_TIME_EXCEEDED";
-
-  return [
-    { from: startState, symbol: "ICMP_ECHO_REQUEST", to: "pIcmpWait", status: "ok" },
-    {
-      from: "pIcmpWait",
-      symbol: delivered ? "ICMP_ECHO_REPLY" : failureSymbol,
-      to: delivered ? "pIcmpOk" : "pIcmpError",
       status: delivered ? ("ok" as const) : ("error" as const)
     }
   ];

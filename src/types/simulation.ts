@@ -1,4 +1,4 @@
-export type TransportProtocol = "TCP" | "UDP" | "ICMP";
+export type TransportProtocol = "TCP" | "UDP";
 
 export interface PcConfig {
   ip: string;

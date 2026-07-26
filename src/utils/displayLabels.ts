@@ -41,9 +41,6 @@ const STATE_LABELS: Record<string, string> = {
   pDhcpBinding: "Asignando DHCP",
   pDhcpBound: "DHCP asignado",
   pDhcpError: "Error DHCP",
-  pIcmpWait: "Espera ICMP",
-  pIcmpOk: "ICMP correcto",
-  pIcmpError: "Error ICMP",
   pProtocolError: "Error protocolo",
   pSink: "Rechazo permanente protocolo"
 };
@@ -56,7 +53,6 @@ const TRANSITION_LABELS: Record<string, string> = {
   TRANSPORTE_INVALIDO: "Transporte invalido",
   PUERTO_OK: "Puerto valido",
   PUERTO_INVALIDO: "Puerto invalido",
-  PUERTO_NO_APLICA: "Puerto no aplica",
   IP_HOST_NO_UTILIZABLE: "IP de red o broadcast",
   IP_DUPLICADA: "IP duplicada",
   MASCARAS_INCOHERENTES: "Mascaras incoherentes",
@@ -93,11 +89,7 @@ const TRANSITION_LABELS: Record<string, string> = {
   DHCP_OFFER: "Oferta DHCP",
   DHCP_REQUEST: "Solicitud DHCP",
   DHCP_ACK: "Confirmacion DHCP",
-  DHCP_TIMEOUT: "Tiempo de espera DHCP",
-  ICMP_ECHO_REQUEST: "Eco ICMP enviado",
-  ICMP_ECHO_REPLY: "Eco ICMP recibido",
-  ICMP_DESTINATION_UNREACHABLE: "Destino ICMP inalcanzable",
-  ICMP_TIME_EXCEEDED: "Tiempo ICMP excedido"
+  DHCP_TIMEOUT: "Tiempo de espera DHCP"
 };
 
 const PROTOCOL_LABELS: Record<string, string> = {
@@ -112,8 +104,7 @@ const PROTOCOL_LABELS: Record<string, string> = {
   HTTPS: "HTTPS",
   DHCP: "DHCP",
   TFTP: "TFTP",
-  NTP: "NTP",
-  ICMP: "ICMP"
+  NTP: "NTP"
 };
 
 const STATUS_LABELS: Record<string, string> = {

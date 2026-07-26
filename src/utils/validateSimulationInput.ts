@@ -17,18 +17,16 @@ export function validateSimulationInput(payload: SimulationRequest): ValidationR
   requireValue(fieldErrors, summary, "router.eth1.mask", payload.router.eth1.mask, "Completa la mascara de Router1 eth1.");
 
   if (!payload.packet.transport) {
-    addError(fieldErrors, summary, "packet.transport", "Debes seleccionar TCP, UDP o ICMP.");
+    addError(fieldErrors, summary, "packet.transport", "Debes seleccionar TCP o UDP.");
   }
 
-  if (payload.packet.transport !== "ICMP") {
-    requireValue(
-      fieldErrors,
-      summary,
-      "packet.destinationPort",
-      payload.packet.destinationPort,
-      "Completa el puerto para que el automata pueda validarlo."
-    );
-  }
+  requireValue(
+    fieldErrors,
+    summary,
+    "packet.destinationPort",
+    payload.packet.destinationPort,
+    "Completa el puerto para que el automata pueda validarlo."
+  );
 
   return {
     valid: summary.length === 0,

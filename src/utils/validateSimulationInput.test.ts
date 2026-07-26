@@ -41,13 +41,14 @@ describe("validateSimulationInput", () => {
     expect(result.fieldErrors).toEqual({});
   });
 
-  it("acepta ICMP sin puerto", () => {
+  it("exige puerto para los transportes permitidos", () => {
     const result = validateSimulationInput({
       ...validRequest,
-      packet: { transport: "ICMP", destinationPort: "" }
+      packet: { transport: "UDP", destinationPort: "" }
     });
 
-    expect(result.valid).toBe(true);
+    expect(result.valid).toBe(false);
+    expect(result.fieldErrors["packet.destinationPort"]).toBeDefined();
   });
 
   it("bloquea solamente campos obligatorios vacios", () => {

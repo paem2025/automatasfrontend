@@ -203,7 +203,6 @@ Explica el comportamiento del protocolo detectado:
 
 - TCP / HTTP / HTTPS / FTP / SSH, etc.
 - UDP / DNS / DHCP / TFTP / NTP.
-- ICMP.
 
 La aplicacion infiere los protocolos de aplicacion a partir de los puertos
 convencionales. Esta regla es didactica y no inspecciona el contenido real del paquete.

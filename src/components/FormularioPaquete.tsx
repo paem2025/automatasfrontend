@@ -5,7 +5,7 @@ interface PortOption {
   label: string;
 }
 
-const PORT_OPTIONS: Record<Exclude<TransportProtocol, "ICMP">, PortOption[]> = {
+const PORT_OPTIONS: Record<TransportProtocol, PortOption[]> = {
   TCP: [
     { value: "443", label: "HTTPS - 443" },
     { value: "80", label: "HTTP - 80" },
@@ -66,7 +66,6 @@ export default function FormularioPaquete({ config, onChange, errors }: Formular
         >
           <option value="TCP">TCP</option>
           <option value="UDP">UDP</option>
-          <option value="ICMP">ICMP</option>
         </select>
         {errors?.transport && (
           <span id="packet-transport-error" className="field-error">
@@ -79,20 +78,15 @@ export default function FormularioPaquete({ config, onChange, errors }: Formular
         <select
           value={config.destinationPort}
           onChange={(event) => updatePort(event.target.value)}
-          disabled={config.transport === "ICMP"}
           aria-invalid={Boolean(errors?.destinationPort)}
           aria-describedby={errors?.destinationPort ? "packet-port-error" : undefined}
           className={errors?.destinationPort ? "field-invalid" : undefined}
         >
-          {config.transport === "ICMP" ? (
-            <option value="">No aplica</option>
-          ) : (
-            portOptions.map((option) => (
-              <option key={`${config.transport}-${option.value}`} value={option.value}>
-                {option.label}
-              </option>
-            ))
-          )}
+          {portOptions.map((option) => (
+            <option key={`${config.transport}-${option.value}`} value={option.value}>
+              {option.label}
+            </option>
+          ))}
         </select>
         {errors?.destinationPort && (
           <span id="packet-port-error" className="field-error">
@@ -100,18 +94,11 @@ export default function FormularioPaquete({ config, onChange, errors }: Formular
           </span>
         )}
       </label>
-      {config.transport === "ICMP" && (
-        <p className="inline-note">ICMP no usa puerto de destino.</p>
-      )}
     </section>
   );
 }
 
 function getPortOptions(transport: TransportProtocol, currentPort: string): PortOption[] {
-  if (transport === "ICMP") {
-    return [];
-  }
-
   const options = PORT_OPTIONS[transport];
   if (!currentPort || options.some((option) => option.value === currentPort)) {
     return options;
@@ -121,10 +108,6 @@ function getPortOptions(transport: TransportProtocol, currentPort: string): Port
 }
 
 function getPortForTransport(transport: TransportProtocol, currentPort: string): string {
-  if (transport === "ICMP") {
-    return "";
-  }
-
   const options = PORT_OPTIONS[transport];
   return options.some((option) => option.value === currentPort) ? currentPort : options[0].value;
 }

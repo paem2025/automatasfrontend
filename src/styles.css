@@ -508,6 +508,21 @@ body::before {
   font-size: 0.83rem;
   padding: 0.5rem 0.76rem;
   cursor: pointer;
+  transition:
+    transform 150ms ease,
+    border-color 150ms ease,
+    background 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.hub-button:hover:not(:disabled) {
+  border-color: rgba(126, 190, 255, 0.72);
+  background: rgba(23, 55, 82, 0.9);
+  transform: translateY(-1px);
+}
+
+.hub-button:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
 }
 
 .hub-button:disabled {
@@ -518,6 +533,63 @@ body::before {
 .hub-primary {
   border-color: rgba(57, 162, 255, 0.6);
   background: rgba(57, 162, 255, 0.16);
+}
+
+.scenario-button {
+  min-width: 8.9rem;
+}
+
+.scenario-button.is-selected {
+  color: #ffffff;
+  font-weight: 700;
+  transform: translateY(-1px);
+}
+
+.scenario-button-success.is-selected {
+  border-color: #52d695;
+  background: rgba(24, 155, 96, 0.34);
+  box-shadow:
+    0 0 0 2px rgba(82, 214, 149, 0.17),
+    0 8px 20px rgba(12, 104, 63, 0.24);
+}
+
+.scenario-button-failure.is-selected {
+  border-color: #ff8585;
+  background: rgba(211, 65, 65, 0.34);
+  box-shadow:
+    0 0 0 2px rgba(255, 133, 133, 0.17),
+    0 8px 20px rgba(132, 28, 28, 0.24);
+}
+
+.scenario-confirmation {
+  border: 1px solid rgba(145, 181, 222, 0.3);
+  border-radius: 999px;
+  padding: 0.42rem 0.7rem;
+  color: #dcecff;
+  font-size: 0.78rem;
+  animation: scenario-confirmation-in 180ms ease-out;
+}
+
+.scenario-confirmation-success {
+  border-color: rgba(82, 214, 149, 0.5);
+  background: rgba(24, 155, 96, 0.14);
+}
+
+.scenario-confirmation-failure {
+  border-color: rgba(255, 133, 133, 0.5);
+  background: rgba(211, 65, 65, 0.14);
+}
+
+@keyframes scenario-confirmation-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .config-popup-form {
@@ -1114,10 +1186,6 @@ body::before {
   margin-top: 0.72rem;
 }
 
-.formal-result-header + .formal-table-card {
-  margin-top: 0.72rem;
-}
-
 .formal-section {
   border: 1px solid rgba(25, 148, 184, 0.24);
   border-radius: 0.62rem;
@@ -1151,48 +1219,6 @@ body::before {
   color: #30445e;
   font-size: 0.88rem;
   line-height: 1.48;
-}
-
-.formal-table-card {
-  grid-row: span 2;
-}
-
-.formal-table-wrap {
-  margin-top: 0.48rem;
-  overflow: auto;
-  border: 1px solid rgba(31, 96, 178, 0.26);
-  border-radius: 0.52rem;
-}
-
-.formal-transition-table {
-  width: 100%;
-  min-width: 430px;
-  border-collapse: collapse;
-  background: #ffffff;
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 0.72rem;
-}
-
-.formal-transition-table th,
-.formal-transition-table td {
-  border: 1px solid rgba(31, 96, 178, 0.22);
-  padding: 0.46rem 0.5rem;
-  text-align: left;
-  vertical-align: top;
-}
-
-.formal-transition-table thead th {
-  background: #e8f5ff;
-  color: #143a79;
-}
-
-.formal-transition-table tbody th {
-  color: #145b89;
-  white-space: nowrap;
-}
-
-.formal-transition-table td {
-  color: #21324a;
 }
 
 .formal-delta-grid {
