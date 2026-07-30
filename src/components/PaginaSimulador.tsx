@@ -16,6 +16,7 @@ import { PacketConfig, PcConfig, RouterConfig, SimulationRequest, SimulationResp
 import { formatAutomataTransition, formatNetworkPath, formatProtocolName, formatStatusLabel } from "../utils/displayLabels";
 import { validateSimulationInput } from "../utils/validateSimulationInput";
 import RecorridoAutomata from "./RecorridoAutomata";
+import ComparacionEscenarios from "./ComparacionEscenarios";
 import ExplicacionError from "./ExplicacionError";
 import DiagramaRed from "./DiagramaRed";
 import FormularioPaquete from "./FormularioPaquete";
@@ -36,6 +37,7 @@ type ModalView =
   | "steps"
   | "networkAutomata"
   | "protocolAutomata"
+  | "scenarioComparison"
   | "errorDetails"
   | null;
 
@@ -350,6 +352,13 @@ export default function PaginaSimulador() {
               ? "✓ Caso de protocolo cargado"
               : "Error de protocolo"}
           </button>
+          <button
+            className="hub-button scenario-compare-button"
+            type="button"
+            onClick={() => setActiveModal("scenarioComparison")}
+          >
+            Comparar casos
+          </button>
           {selectedScenario && (
             <span
               className={`scenario-confirmation scenario-confirmation-${selectedScenario}`}
@@ -472,6 +481,16 @@ export default function PaginaSimulador() {
             <p className="muted-copy">La aplicacion valida, envia al servicio y muestra la respuesta.</p>
           </div>
         </form>
+      </ModalEmergente>
+
+      <ModalEmergente
+        open={activeModal === "scenarioComparison"}
+        title="Comparacion de Casos"
+        subtitle="Diferencias exactas entre aceptacion, error de red y error de protocolo."
+        size="xl"
+        onClose={() => setActiveModal(null)}
+      >
+        <ComparacionEscenarios />
       </ModalEmergente>
 
       <ModalEmergente
