@@ -28,16 +28,25 @@ export default function AutomataResultadoFormal({ automata, title, transitions }
 
       <div className="formal-result-layout formal-result-layout-summary">
         <article className="formal-section formal-definition">
-          <p className="formal-section-title">{model.isComplete ? "AF completo" : "AF observado"}</p>
+          <p className="formal-section-title">{model.isComplete ? "AFD completo" : "AFD observado"}</p>
           <div className="formal-tuple-heading">
-            <code>AF = (Q, Σ, δ, q₀, F)</code>
-            <span>Quintupla que define formalmente el automata</span>
+            <code>AFD = (E, Σ, δ, e₀, F)</code>
+            <span>5-tupla utilizada en la Unidad 2</span>
+          </div>
+
+          <div className={`formal-determinism-check ${model.deterministic ? "formal-deterministic-ok" : "formal-deterministic-error"}`}>
+            <strong>{model.deterministic ? "Determinista" : "No determinista"}</strong>
+            <span>
+              {model.deterministic
+                ? "Para cada estado y simbolo existe como maximo una transicion posible."
+                : "Existe al menos un estado y simbolo con mas de una transicion posible."}
+            </span>
           </div>
 
           <dl className="formal-tuple-grid">
             <div className="formal-tuple-item">
               <dt>
-                <code>Q</code>
+                <code>E</code>
                 <span>Conjunto de estados</span>
               </dt>
               <dd>
@@ -61,7 +70,7 @@ export default function AutomataResultadoFormal({ automata, title, transitions }
                 <span>Funcion de transicion</span>
               </dt>
               <dd>
-                <code>δ: Q × Σ → Q</code>
+                <code>δ: E × Σ → E</code>
                 <span>
                   La tabla inferior muestra <strong>{model.deltaLines.length}</strong>{" "}
                   transiciones explicitas.
@@ -71,7 +80,7 @@ export default function AutomataResultadoFormal({ automata, title, transitions }
 
             <div className="formal-tuple-item">
               <dt>
-                <code>q₀</code>
+                <code>e₀</code>
                 <span>Estado inicial</span>
               </dt>
               <dd>
@@ -103,7 +112,7 @@ export default function AutomataResultadoFormal({ automata, title, transitions }
                 La funcion es total. Toda combinacion que no aparece en la lista
                 explicita conduce al estado de rechazo permanente.
               </p>
-              <code>δ(q, a) = {automata.sinkState}, si no existe una transicion explicita</code>
+              <code>δ(e, a) = {automata.sinkState}, si no existe una transicion explicita</code>
               <code>δ({automata.sinkState}, a) = {automata.sinkState}, para todo a ∈ Σ</code>
             </div>
           )}
@@ -159,6 +168,7 @@ function buildObservedModel(transitions: AutomataTransition[]) {
     accepted,
     alphabet,
     deltaLines: transitions,
+    deterministic: isDeterministic(transitions),
     finalStates: lastTransition ? [lastTransition.to] : [],
     isComplete: false,
     lastState: lastTransition?.to ?? states[states.length - 1] ?? "-",
@@ -183,6 +193,7 @@ function buildCompleteModel(automata: AutomataDefinition, trace: AutomataTransit
       };
     }),
     finalStates: automata.finalStates,
+    deterministic: isDeterministic(automata.transitions),
     isComplete: true,
     lastState,
     startState: automata.initialState,
@@ -203,4 +214,19 @@ function formatSet(values: string[]): string {
 function formatStateReference(state: string): string {
   const label = formatAutomataState(state);
   return label === state ? state : `${state} (${label})`;
+}
+
+function isDeterministic(transitions: Array<{ from: string; symbol: string; to: string }>): boolean {
+  const destinations = new Map<string, string>();
+
+  for (const transition of transitions) {
+    const key = `${transition.from}::${transition.symbol}`;
+    const currentDestination = destinations.get(key);
+    if (currentDestination !== undefined && currentDestination !== transition.to) {
+      return false;
+    }
+    destinations.set(key, transition.to);
+  }
+
+  return true;
 }
