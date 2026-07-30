@@ -776,6 +776,310 @@ body::before {
   line-height: 1.4;
 }
 
+.simple-comparison-intro {
+  border: 1px solid rgba(94, 161, 222, 0.38);
+  border-radius: 0.76rem;
+  background: rgba(39, 105, 163, 0.12);
+  padding: 0.72rem 0.8rem;
+}
+
+.simple-comparison-intro strong,
+.simple-comparison-intro p {
+  margin: 0;
+}
+
+.simple-comparison-intro strong {
+  color: #8fd1ff;
+  font-size: 0.84rem;
+}
+
+.simple-comparison-intro p {
+  margin-top: 0.22rem;
+  color: #c4d8ec;
+  font-size: 0.84rem;
+  line-height: 1.42;
+}
+
+.simple-scenario-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.72rem;
+}
+
+.simple-scenario-card {
+  min-width: 0;
+  border: 1px solid rgba(126, 163, 204, 0.34);
+  border-radius: 0.86rem;
+  background: rgba(7, 22, 35, 0.88);
+  padding: 0.76rem;
+  display: grid;
+  align-content: start;
+  gap: 0.68rem;
+}
+
+.simple-scenario-success {
+  border-color: rgba(58, 201, 143, 0.5);
+}
+
+.simple-scenario-network {
+  border-color: rgba(242, 105, 113, 0.55);
+}
+
+.simple-scenario-protocol {
+  border-color: rgba(244, 183, 75, 0.55);
+}
+
+.simple-scenario-card > header {
+  display: flex;
+  align-items: center;
+  gap: 0.52rem;
+}
+
+.simple-scenario-card h3 {
+  margin: 0;
+  font-size: 0.96rem;
+}
+
+.simple-scenario-number {
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  display: grid;
+  place-content: center;
+  background: rgba(124, 163, 204, 0.2);
+  color: #dcecff;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.simple-scenario-success .simple-scenario-number {
+  background: rgba(58, 201, 143, 0.2);
+  color: #9ce8c8;
+}
+
+.simple-scenario-network .simple-scenario-number {
+  background: rgba(242, 105, 113, 0.2);
+  color: #ffb8bb;
+}
+
+.simple-scenario-protocol .simple-scenario-number {
+  background: rgba(244, 183, 75, 0.2);
+  color: #ffd58a;
+}
+
+.simple-scenario-change {
+  min-height: 58px;
+  border-radius: 0.62rem;
+  background: rgba(114, 148, 182, 0.1);
+  padding: 0.56rem 0.62rem;
+  display: grid;
+  align-content: center;
+  gap: 0.16rem;
+}
+
+.simple-scenario-change span {
+  color: #91b2d3;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+}
+
+.simple-scenario-change strong {
+  color: #edf6ff;
+  font-size: 0.79rem;
+  line-height: 1.3;
+}
+
+.simple-scenario-network .simple-scenario-change {
+  background: rgba(199, 53, 63, 0.16);
+}
+
+.simple-scenario-protocol .simple-scenario-change {
+  background: rgba(185, 121, 24, 0.17);
+}
+
+.simple-scenario-flow {
+  display: grid;
+}
+
+.simple-flow-unit {
+  display: grid;
+}
+
+.simple-flow-step {
+  min-height: 54px;
+  border: 1px solid rgba(126, 163, 204, 0.27);
+  border-radius: 0.66rem;
+  background: rgba(10, 30, 46, 0.8);
+  padding: 0.5rem 0.56rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.48rem;
+}
+
+.simple-flow-step small,
+.simple-flow-step strong {
+  display: block;
+}
+
+.simple-flow-step small {
+  margin-bottom: 0.1rem;
+  color: #8faecc;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+}
+
+.simple-flow-step strong {
+  color: #dceafa;
+  font-size: 0.74rem;
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+}
+
+.simple-flow-symbol {
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 50%;
+  display: grid;
+  place-content: center;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.simple-flow-ok {
+  border-color: rgba(58, 201, 143, 0.42);
+}
+
+.simple-flow-ok .simple-flow-symbol {
+  background: rgba(58, 201, 143, 0.2);
+  color: #80e0b8;
+}
+
+.simple-flow-error {
+  border-color: rgba(242, 105, 113, 0.5);
+  background: rgba(111, 31, 40, 0.3);
+}
+
+.simple-flow-error .simple-flow-symbol {
+  background: rgba(242, 105, 113, 0.2);
+  color: #ffaaaF;
+}
+
+.simple-flow-stopped {
+  opacity: 0.62;
+}
+
+.simple-flow-stopped .simple-flow-symbol {
+  background: rgba(134, 160, 187, 0.15);
+  color: #a9bed3;
+}
+
+.simple-flow-arrow {
+  height: 1.15rem;
+  display: grid;
+  place-content: center;
+  color: #718fab;
+  font-size: 0.88rem;
+}
+
+.simple-scenario-result {
+  margin: 0;
+  border-radius: 999px;
+  padding: 0.42rem 0.58rem;
+  text-align: center;
+  font-size: 0.76rem;
+  font-weight: 750;
+}
+
+.simple-scenario-success .simple-scenario-result {
+  background: rgba(58, 201, 143, 0.17);
+  color: #9be8c8;
+}
+
+.simple-scenario-network .simple-scenario-result {
+  background: rgba(242, 105, 113, 0.17);
+  color: #ffb6b9;
+}
+
+.simple-scenario-protocol .simple-scenario-result {
+  background: rgba(244, 183, 75, 0.17);
+  color: #ffd38a;
+}
+
+.simple-comparison-answer {
+  border: 1px solid rgba(143, 113, 237, 0.5);
+  border-radius: 0.78rem;
+  background: rgba(103, 74, 193, 0.15);
+  padding: 0.68rem 0.76rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.62rem;
+}
+
+.simple-answer-icon {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  display: grid;
+  place-content: center;
+  background: rgba(143, 113, 237, 0.25);
+  color: #c9baff;
+  font-weight: 850;
+}
+
+.simple-comparison-answer strong,
+.simple-comparison-answer p {
+  margin: 0;
+}
+
+.simple-comparison-answer strong {
+  font-size: 0.82rem;
+}
+
+.simple-comparison-answer p {
+  margin-top: 0.16rem;
+  color: #c7d8ea;
+  font-size: 0.79rem;
+  line-height: 1.4;
+}
+
+.technical-comparison-details {
+  border: 1px solid rgba(126, 163, 204, 0.27);
+  border-radius: 0.68rem;
+  background: rgba(8, 25, 39, 0.68);
+  padding: 0.58rem 0.66rem;
+}
+
+.technical-comparison-details summary {
+  color: #a9c9e8;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.technical-comparison-grid {
+  margin-top: 0.58rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.56rem;
+}
+
+.technical-comparison-grid p {
+  margin: 0;
+  border-radius: 0.54rem;
+  background: rgba(11, 33, 50, 0.78);
+  padding: 0.52rem;
+  color: #afc9e2;
+  font-size: 0.72rem;
+  line-height: 1.38;
+}
+
+.technical-comparison-grid code {
+  color: #9bd4ff;
+  overflow-wrap: anywhere;
+}
+
 @keyframes scenario-confirmation-in {
   from {
     opacity: 0;
@@ -2131,6 +2435,11 @@ body::before {
   }
 
   .scenario-defense-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .simple-scenario-grid,
+  .technical-comparison-grid {
     grid-template-columns: 1fr;
   }
 }

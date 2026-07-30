@@ -7,117 +7,161 @@ import {
 export default function ComparacionEscenarios() {
   return (
     <section className="panel scenario-comparison-panel">
-      <header className="panel-header">
-        <h2>Comparacion de casos</h2>
+      <div className="simple-comparison-intro">
+        <strong>La idea importante</strong>
         <p>
-          La topologia es la misma. Lo que cambia es la configuracion que provoca la
-          aceptacion o el rechazo.
+          Hay dos formas distintas de fallar: puede estar mal el camino de red o puede
+          estar bien la red y fallar solamente la conexion TCP.
         </p>
-      </header>
-
-      <div className="scenario-comparison-table-wrap">
-        <table className="scenario-comparison-table">
-          <thead>
-            <tr>
-              <th>Dato o resultado</th>
-              <th className="comparison-success">Caso correcto</th>
-              <th className="comparison-network-error">Error de red</th>
-              <th className="comparison-protocol-error">Error de protocolo</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th>Gateway de PC2</th>
-              <td>{demoSuccessScenario.pc2.gateway}</td>
-              <td className="comparison-changed">{demoFailureScenario.pc2.gateway}</td>
-              <td>{demoProtocolFailureScenario.pc2.gateway}</td>
-            </tr>
-            <tr>
-              <th>Router eth1</th>
-              <td>{demoSuccessScenario.router.eth1.ip}</td>
-              <td>{demoFailureScenario.router.eth1.ip}</td>
-              <td>{demoProtocolFailureScenario.router.eth1.ip}</td>
-            </tr>
-            <tr>
-              <th>Servicio en PC2</th>
-              <td>Disponible</td>
-              <td>Disponible</td>
-              <td className="comparison-changed">Puerto TCP cerrado</td>
-            </tr>
-            <tr>
-              <th>Comparacion clave</th>
-              <td>Gateway PC2 = Router eth1</td>
-              <td className="comparison-changed">Gateway PC2 != Router eth1</td>
-              <td>La red coincide; el servicio no escucha</td>
-            </tr>
-            <tr>
-              <th>Automata de red</th>
-              <td><StatusBadge tone="ok">Aceptado: qFinal</StatusBadge></td>
-              <td><StatusBadge tone="error">Rechazado: qError</StatusBadge></td>
-              <td><StatusBadge tone="ok">Aceptado: qFinal</StatusBadge></td>
-            </tr>
-            <tr>
-              <th>Automata de protocolo</th>
-              <td><StatusBadge tone="ok">Aceptado: pTcpClosed</StatusBadge></td>
-              <td><StatusBadge tone="muted">No se completa por la red</StatusBadge></td>
-              <td><StatusBadge tone="error">Rechazado: pTcpError</StatusBadge></td>
-            </tr>
-            <tr>
-              <th>Transicion decisiva</th>
-              <td><code>DESTINO_ALCANZADO</code></td>
-              <td><code>RUTA_DESTINO_INVALIDA</code></td>
-              <td><code>TCP_RST</code></td>
-            </tr>
-          </tbody>
-        </table>
       </div>
 
-      <div className="scenario-defense-grid">
-        <article className="scenario-defense-card defense-success">
-          <p>Como explicarlo</p>
-          <h3>Caso correcto</h3>
-          <span>
-            PC2 usa como gateway la interfaz eth1 del router. La ruta es coherente, PC2
-            recibe el paquete y TCP completa su recorrido.
-          </span>
-        </article>
+      <div className="simple-scenario-grid">
+        <ScenarioCard
+          tone="success"
+          number="1"
+          title="Caso correcto"
+          changeLabel="No hay datos incorrectos"
+          changeValue="Gateway y puerto correctos"
+          steps={[
+            {
+              label: "Gateway de PC2",
+              value: `${demoSuccessScenario.pc2.gateway} = Router ${demoSuccessScenario.router.eth1.ip}`,
+              status: "ok"
+            },
+            { label: "Red", value: "El paquete llega a PC2", status: "ok" },
+            { label: "TCP", value: "El puerto responde", status: "ok" }
+          ]}
+          result="Todo funciona"
+        />
 
-        <article className="scenario-defense-card defense-network-error">
-          <p>Diferencia exacta</p>
-          <h3>Error de red</h3>
-          <span>
-            Solo cambia el gateway de PC2: queda en 10.0.0.254, pero Router1 eth1 es
-            10.0.0.1. La red rechaza antes de completar el protocolo.
-          </span>
-        </article>
+        <ScenarioCard
+          tone="network"
+          number="2"
+          title="Error de red"
+          changeLabel="Lo unico que cambia"
+          changeValue={`Gateway PC2: ${demoFailureScenario.pc2.gateway}`}
+          steps={[
+            {
+              label: "Gateway de PC2",
+              value: `${demoFailureScenario.pc2.gateway} ≠ Router ${demoFailureScenario.router.eth1.ip}`,
+              status: "error"
+            },
+            { label: "Red", value: "La configuracion no coincide", status: "error" },
+            { label: "TCP", value: "No puede completarse", status: "stopped" }
+          ]}
+          result="Falla la red"
+        />
 
-        <article className="scenario-defense-card defense-protocol-error">
-          <p>Diferencia exacta</p>
-          <h3>Error de protocolo</h3>
-          <span>
-            Las IP, mascaras y gateways siguen correctos. PC2 es alcanzado, pero responde
-            TCP RST porque el puerto esta cerrado.
-          </span>
-        </article>
+        <ScenarioCard
+          tone="protocol"
+          number="3"
+          title="Error de protocolo"
+          changeLabel="Lo unico que cambia"
+          changeValue="El puerto TCP esta cerrado"
+          steps={[
+            {
+              label: "Gateway de PC2",
+              value: `${demoProtocolFailureScenario.pc2.gateway} = Router ${demoProtocolFailureScenario.router.eth1.ip}`,
+              status: "ok"
+            },
+            { label: "Red", value: "El paquete llega a PC2", status: "ok" },
+            { label: "TCP", value: "PC2 rechaza el puerto", status: "error" }
+          ]}
+          result="La red funciona, TCP falla"
+        />
       </div>
 
-      <aside className="scenario-defense-summary">
-        <strong>Respuesta corta para el profesor:</strong>
-        <span>
-          En el error de red cambia el gateway de PC2 y el AF de red termina en qError.
-          En el error de protocolo la red llega a qFinal, pero TCP recibe RST y termina en
-          pTcpError.
-        </span>
-      </aside>
+      <div className="simple-comparison-answer">
+        <span className="simple-answer-icon">!</span>
+        <div>
+          <strong>Si el profesor pregunta “¿en qué cambia?”</strong>
+          <p>
+            En el <b>error de red</b>, el gateway de PC2 es incorrecto. En el{" "}
+            <b>error de protocolo</b>, toda la red está bien, pero el puerto TCP está
+            cerrado.
+          </p>
+        </div>
+      </div>
+
+      <details className="technical-comparison-details">
+        <summary>Ver nombres técnicos de los estados</summary>
+        <div className="technical-comparison-grid">
+          <p>
+            <strong>Correcto:</strong> red en <code>qFinal</code> y TCP en{" "}
+            <code>pTcpClosed</code>.
+          </p>
+          <p>
+            <strong>Error de red:</strong> transición{" "}
+            <code>RUTA_DESTINO_INVALIDA</code> y estado <code>qError</code>.
+          </p>
+          <p>
+            <strong>Error de protocolo:</strong> red en <code>qFinal</code>, respuesta{" "}
+            <code>TCP_RST</code> y estado <code>pTcpError</code>.
+          </p>
+        </div>
+      </details>
     </section>
   );
 }
 
-interface StatusBadgeProps {
-  tone: "ok" | "error" | "muted";
-  children: string;
+type ScenarioTone = "success" | "network" | "protocol";
+type StepStatus = "ok" | "error" | "stopped";
+
+interface ScenarioStep {
+  label: string;
+  value: string;
+  status: StepStatus;
 }
 
-function StatusBadge({ tone, children }: StatusBadgeProps) {
-  return <span className={`comparison-status comparison-status-${tone}`}>{children}</span>;
+interface ScenarioCardProps {
+  tone: ScenarioTone;
+  number: string;
+  title: string;
+  changeLabel: string;
+  changeValue: string;
+  steps: ScenarioStep[];
+  result: string;
+}
+
+function ScenarioCard({
+  tone,
+  number,
+  title,
+  changeLabel,
+  changeValue,
+  steps,
+  result
+}: ScenarioCardProps) {
+  return (
+    <article className={`simple-scenario-card simple-scenario-${tone}`}>
+      <header>
+        <span className="simple-scenario-number">{number}</span>
+        <h3>{title}</h3>
+      </header>
+
+      <div className="simple-scenario-change">
+        <span>{changeLabel}</span>
+        <strong>{changeValue}</strong>
+      </div>
+
+      <div className="simple-scenario-flow">
+        {steps.map((step, index) => (
+          <div className="simple-flow-unit" key={`${step.label}-${step.value}`}>
+            <div className={`simple-flow-step simple-flow-${step.status}`}>
+              <span className="simple-flow-symbol" aria-hidden="true">
+                {step.status === "ok" ? "✓" : step.status === "error" ? "×" : "—"}
+              </span>
+              <div>
+                <small>{step.label}</small>
+                <strong>{step.value}</strong>
+              </div>
+            </div>
+            {index < steps.length - 1 && <span className="simple-flow-arrow">↓</span>}
+          </div>
+        ))}
+      </div>
+
+      <p className="simple-scenario-result">{result}</p>
+    </article>
+  );
 }

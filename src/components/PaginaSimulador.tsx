@@ -486,7 +486,7 @@ export default function PaginaSimulador() {
       <ModalEmergente
         open={activeModal === "scenarioComparison"}
         title="Comparacion de Casos"
-        subtitle="Diferencias exactas entre aceptacion, error de red y error de protocolo."
+        subtitle="Mira que dato cambia y en que parte se detiene cada caso."
         size="xl"
         onClose={() => setActiveModal(null)}
       >
