@@ -2064,6 +2064,35 @@ body::before {
   background: #24996c;
 }
 
+.formal-default-rule {
+  border-left: 3px solid rgba(35, 127, 190, 0.65);
+  border-radius: 0.4rem;
+  background: rgba(227, 244, 255, 0.72);
+  padding: 0.52rem 0.58rem;
+  display: grid;
+  gap: 0.34rem;
+}
+
+.formal-definition .formal-default-rule code {
+  display: block;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #174c83;
+  font-size: 0.7rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.formal-input-sequence {
+  color: #155a86;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
 .formal-definition p,
 .formal-explanation-card p {
   margin: 0;
