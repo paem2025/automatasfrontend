@@ -409,23 +409,14 @@ function defaultProtocolTransitions(
 function detectApplicationProtocol(packet: PacketConfig): string {
   const port = Number(packet.destinationPort);
   const tcpMap: Record<number, string> = {
-    20: "FTP-DATA",
-    21: "FTP",
-    22: "SSH",
-    25: "SMTP",
-    53: "DNS",
     80: "HTTP",
-    110: "POP3",
-    143: "IMAP",
     443: "HTTPS"
   };
 
   const udpMap: Record<number, string> = {
     53: "DNS",
     67: "DHCP",
-    68: "DHCP",
-    69: "TFTP",
-    123: "NTP"
+    68: "DHCP"
   };
 
   if (packet.transport === "TCP" && tcpMap[port]) {

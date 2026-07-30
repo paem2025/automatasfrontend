@@ -94,18 +94,10 @@ const TRANSITION_LABELS: Record<string, string> = {
 };
 
 const PROTOCOL_LABELS: Record<string, string> = {
-  "FTP-DATA": "FTP datos",
-  FTP: "FTP",
-  SSH: "SSH",
-  SMTP: "SMTP",
   DNS: "DNS",
   HTTP: "HTTP",
-  POP3: "POP3",
-  IMAP: "IMAP",
   HTTPS: "HTTPS",
-  DHCP: "DHCP",
-  TFTP: "TFTP",
-  NTP: "NTP"
+  DHCP: "DHCP"
 };
 
 const STATUS_LABELS: Record<string, string> = {

@@ -8,21 +8,12 @@ interface PortOption {
 const PORT_OPTIONS: Record<TransportProtocol, PortOption[]> = {
   TCP: [
     { value: "443", label: "HTTPS - 443" },
-    { value: "80", label: "HTTP - 80" },
-    { value: "22", label: "SSH - 22" },
-    { value: "25", label: "SMTP - 25" },
-    { value: "53", label: "DNS - 53" },
-    { value: "21", label: "FTP - 21" },
-    { value: "20", label: "FTP-DATA - 20" },
-    { value: "110", label: "POP3 - 110" },
-    { value: "143", label: "IMAP - 143" }
+    { value: "80", label: "HTTP - 80" }
   ],
   UDP: [
     { value: "53", label: "DNS - 53" },
     { value: "67", label: "DHCP servidor - 67" },
-    { value: "68", label: "DHCP cliente - 68" },
-    { value: "69", label: "TFTP - 69" },
-    { value: "123", label: "NTP - 123" }
+    { value: "68", label: "DHCP cliente - 68" }
   ]
 };
 
