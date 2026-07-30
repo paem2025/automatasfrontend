@@ -11,7 +11,8 @@ const PORT_OPTIONS: Record<TransportProtocol, PortOption[]> = {
     { value: "80", label: "HTTP - 80" }
   ],
   UDP: [
-    { value: "53", label: "DNS - 53" }
+    { value: "53", label: "DNS - 53" },
+    { value: "67", label: "DHCP mediante Relay - 67" }
   ]
 };
 
@@ -38,7 +39,8 @@ export default function FormularioPaquete({ config, onChange, errors }: Formular
   const updatePort = (destinationPort: string) => {
     onChange({
       ...config,
-      destinationPort
+      destinationPort,
+      destinationService: "AVAILABLE"
     });
   };
 
@@ -105,6 +107,24 @@ export default function FormularioPaquete({ config, onChange, errors }: Formular
           </select>
           <span className="field-help">
             Permite comprobar una falla de protocolo aunque PC2 sea alcanzable.
+          </span>
+        </label>
+      )}
+      {config.transport === "UDP" && config.destinationPort === "67" && (
+        <label>
+          Estado del servidor DHCP
+          <select
+            value={config.destinationService}
+            onChange={(event) =>
+              updateDestinationService(event.target.value as DestinationServiceState)
+            }
+          >
+            <option value="AVAILABLE">Disponible / responde DHCPOFFER</option>
+            <option value="DHCP_NO_RESPONSE">Sin respuesta / tiempo de espera</option>
+          </select>
+          <span className="field-help">
+            PC1 comienza sin IP y Router1 funciona como DHCP Relay. La solicitud usa
+            UDP 67 y la respuesta vuelve al cliente por UDP 68.
           </span>
         </label>
       )}

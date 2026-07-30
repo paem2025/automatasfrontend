@@ -25,6 +25,12 @@ const NETWORK_TRANSITION_EXPLANATIONS: Record<string, string> = {
   GATEWAY_DESTINO_FUERA_DE_RED: "Error: PC2 recibio la solicitud, pero su gateway esta fuera de la red local.",
   GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER: "Error: PC2 envia la respuesta a una direccion que no corresponde a Router1 eth1.",
   RETORNO_OK: "PC2 dispone de una ruta de retorno valida y puede responder a PC1.",
+  DHCP_CONFIG_OK: "La direccion que recibira PC1 y las dos interfaces del DHCP Relay son coherentes.",
+  DHCP_CONFIG_INVALIDA: "Error: la direccion ofrecida o la configuracion del DHCP Relay no es valida.",
+  DHCP_BROADCAST_LAN1: "Switch1 difunde DHCPDISCOVER dentro de la LAN de PC1.",
+  DHCP_RELAY_A_SERVIDOR: "Router1 recibe el broadcast y lo reenvia como DHCP Relay hacia PC2.",
+  DHCP_SERVIDOR_ALCANZADO: "La solicitud reenviada alcanza al servidor DHCP representado por PC2.",
+  DHCP_RUTA_RELAY_OK: "La ruta entre el cliente, el relay y el servidor DHCP esta operativa.",
   GATEWAY_FUERA_DE_RED: "Error: la puerta de enlace configurada no pertenece a la red local de PC1.",
   GATEWAY_NO_CORRESPONDE_ROUTER: "Error: la puerta de enlace no coincide con la interfaz del enrutador esperada.",
   RUTA_NO_ENCONTRADA: "Error: el enrutador no encontro una ruta valida hacia la red destino.",
@@ -117,7 +123,16 @@ function describeProtocolTransition(transition: AutomataTransition): string {
     UDP_DATAGRAM_OUT: "Se envia un datagrama UDP sin conexion previa.",
     DNS_QUERY: "Se lanza una consulta DNS al servidor configurado.",
     DNS_RESPONSE: "Llega una respuesta DNS valida.",
-    DNS_TIMEOUT: "La consulta DNS expiro sin respuesta."
+    DNS_TIMEOUT: "La consulta DNS expiro sin respuesta.",
+    DHCP_CLIENT_START: "PC1 inicia como cliente DHCP sin direccion IP activa.",
+    DHCP_DISCOVER_BROADCAST: "PC1 envia DHCPDISCOVER por broadcast hacia UDP puerto 67.",
+    DHCP_RELAY_FORWARD: "Router1 reenvia DHCPDISCOVER al servidor de la otra LAN.",
+    DHCP_OFFER_RELAYED: "DHCPOFFER regresa desde PC2 a PC1 mediante Router1 hacia UDP puerto 68.",
+    DHCP_TIMEOUT: "El cliente agota el tiempo de espera sin recibir DHCPOFFER.",
+    DHCP_REQUEST_BROADCAST: "PC1 confirma la oferta seleccionada mediante DHCPREQUEST.",
+    DHCP_RELAY_REQUEST: "Router1 reenvia DHCPREQUEST al servidor DHCP.",
+    DHCP_ACK_RELAYED: "DHCPACK vuelve a PC1 por medio del relay.",
+    DHCP_CONFIG_APPLIED: "PC1 aplica la IP, mascara y gateway entregados por DHCP."
   };
 
   const mapped = protocolStepExplanations[transition.symbol];

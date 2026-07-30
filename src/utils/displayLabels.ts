@@ -21,6 +21,13 @@ const STATE_LABELS: Record<string, string> = {
   q9: "Destino alcanzado",
   qFinal: "Comunicacion completada",
   qError: "Rechazo permanente",
+  d0: "Inicio DHCP de red",
+  dClientReady: "Cliente sin IP",
+  dBroadcast: "Broadcast en LAN 1",
+  dRelay: "Router como DHCP Relay",
+  dServer: "Servidor DHCP alcanzado",
+  dFinal: "Ruta DHCP operativa",
+  dError: "Error de red DHCP",
   p0: "Inicio protocolo",
   pL2: "Trama lista",
   pArpWait: "Espera ARP",
@@ -37,6 +44,15 @@ const STATE_LABELS: Record<string, string> = {
   pDnsWait: "Espera DNS",
   pDnsOk: "DNS resuelto",
   pDnsError: "Error DNS",
+  pDhcpReady: "Cliente DHCP listo",
+  pDhcpDiscoverSent: "DHCPDISCOVER enviado",
+  pDhcpRelayed: "Solicitud reenviada",
+  pDhcpOfferReceived: "DHCPOFFER recibido",
+  pDhcpRequestSent: "DHCPREQUEST enviado",
+  pDhcpRequestRelayed: "DHCPREQUEST reenviado",
+  pDhcpAckReceived: "DHCPACK recibido",
+  pDhcpBound: "Configuracion DHCP aplicada",
+  pDhcpError: "Tiempo de espera DHCP",
   pProtocolError: "Error protocolo",
   pSink: "Rechazo permanente protocolo"
 };
@@ -65,6 +81,12 @@ const TRANSITION_LABELS: Record<string, string> = {
   GATEWAY_DESTINO_FUERA_DE_RED: "Gateway de retorno fuera de red",
   GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER: "Gateway de retorno incorrecto",
   RETORNO_OK: "Ruta de retorno valida",
+  DHCP_CONFIG_OK: "Configuracion para DHCP Relay valida",
+  DHCP_CONFIG_INVALIDA: "Configuracion para DHCP Relay invalida",
+  DHCP_BROADCAST_LAN1: "Broadcast DHCP en LAN 1",
+  DHCP_RELAY_A_SERVIDOR: "Relay reenvia hacia servidor",
+  DHCP_SERVIDOR_ALCANZADO: "Servidor DHCP alcanzado",
+  DHCP_RUTA_RELAY_OK: "Ruta del DHCP Relay operativa",
   IP_ORIGEN_INVALIDA: "IP de origen invalida",
   IP_DESTINO_INVALIDA: "IP de destino invalida",
   MASCARA_INVALIDA: "Mascara invalida",
@@ -84,13 +106,23 @@ const TRANSITION_LABELS: Record<string, string> = {
   UDP_DATAGRAM_OUT: "Datagrama UDP enviado",
   DNS_QUERY: "Consulta DNS",
   DNS_RESPONSE: "Respuesta DNS",
-  DNS_TIMEOUT: "Tiempo de espera DNS"
+  DNS_TIMEOUT: "Tiempo de espera DNS",
+  DHCP_CLIENT_START: "Cliente comienza sin IP",
+  DHCP_DISCOVER_BROADCAST: "DHCPDISCOVER por broadcast",
+  DHCP_RELAY_FORWARD: "Relay reenvia DHCPDISCOVER",
+  DHCP_OFFER_RELAYED: "DHCPOFFER vuelve mediante relay",
+  DHCP_TIMEOUT: "Tiempo de espera DHCP",
+  DHCP_REQUEST_BROADCAST: "DHCPREQUEST por broadcast",
+  DHCP_RELAY_REQUEST: "Relay reenvia DHCPREQUEST",
+  DHCP_ACK_RELAYED: "DHCPACK vuelve mediante relay",
+  DHCP_CONFIG_APPLIED: "Configuracion DHCP aplicada"
 };
 
 const PROTOCOL_LABELS: Record<string, string> = {
   DNS: "DNS",
   HTTP: "HTTP",
-  HTTPS: "HTTPS"
+  HTTPS: "HTTPS",
+  DHCP: "DHCP"
 };
 
 const STATUS_LABELS: Record<string, string> = {

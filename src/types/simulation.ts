@@ -1,5 +1,5 @@
 export type TransportProtocol = "TCP" | "UDP";
-export type DestinationServiceState = "AVAILABLE" | "TCP_PORT_CLOSED";
+export type DestinationServiceState = "AVAILABLE" | "TCP_PORT_CLOSED" | "DHCP_NO_RESPONSE";
 
 export interface PcConfig {
   ip: string;
