@@ -71,18 +71,6 @@ export default function ComparacionEscenarios() {
         />
       </div>
 
-      <div className="simple-comparison-answer">
-        <span className="simple-answer-icon">!</span>
-        <div>
-          <strong>Si el profesor pregunta “¿en qué cambia?”</strong>
-          <p>
-            En el <b>error de red</b>, el gateway de PC2 es incorrecto. En el{" "}
-            <b>error de protocolo</b>, toda la red está bien, pero el puerto TCP está
-            cerrado.
-          </p>
-        </div>
-      </div>
-
       <details className="technical-comparison-details">
         <summary>Ver nombres técnicos de los estados</summary>
         <div className="technical-comparison-grid">

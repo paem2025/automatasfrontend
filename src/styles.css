@@ -1007,44 +1007,6 @@ body::before {
   color: #ffd38a;
 }
 
-.simple-comparison-answer {
-  border: 1px solid rgba(143, 113, 237, 0.5);
-  border-radius: 0.78rem;
-  background: rgba(103, 74, 193, 0.15);
-  padding: 0.68rem 0.76rem;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 0.62rem;
-}
-
-.simple-answer-icon {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
-  display: grid;
-  place-content: center;
-  background: rgba(143, 113, 237, 0.25);
-  color: #c9baff;
-  font-weight: 850;
-}
-
-.simple-comparison-answer strong,
-.simple-comparison-answer p {
-  margin: 0;
-}
-
-.simple-comparison-answer strong {
-  font-size: 0.82rem;
-}
-
-.simple-comparison-answer p {
-  margin-top: 0.16rem;
-  color: #c7d8ea;
-  font-size: 0.79rem;
-  line-height: 1.4;
-}
-
 .technical-comparison-details {
   border: 1px solid rgba(126, 163, 204, 0.27);
   border-radius: 0.68rem;
