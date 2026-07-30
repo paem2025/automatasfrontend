@@ -320,8 +320,9 @@ function defaultSteps(
       { description: "6. Se comprueba la coherencia de las dos LAN.", status: "ok" },
       { description: "7. PC1 envia el paquete a la puerta de enlace.", status: "ok" },
       { description: "8. El enrutador encuentra una ruta directamente conectada.", status: "ok" },
-      { description: "9. PC2 recibe el paquete.", status: "ok" },
-      { description: `10. Se detecta el protocolo ${formatProtocolName(protocol)}.`, status: "ok" }
+      { description: "9. PC2 recibe la solicitud.", status: "ok" },
+      { description: "10. PC2 dispone de una ruta de retorno valida.", status: "ok" },
+      { description: `11. Se infiere el servicio ${formatProtocolName(protocol)}.`, status: "ok" }
     ];
   }
 
@@ -360,7 +361,8 @@ function defaultNetworkTransitions(delivered: boolean): AutomataTransition[] {
       { from: "q5", symbol: "DISTINTA_RED", to: "q6", status: "ok" },
       { from: "q6", symbol: "GATEWAY_OK", to: "q7", status: "ok" },
       { from: "q7", symbol: "RUTA_OK", to: "q8", status: "ok" },
-      { from: "q8", symbol: "DESTINO_ALCANZADO", to: "qFinal", status: "ok" }
+      { from: "q8", symbol: "DESTINO_ALCANZADO", to: "q9", status: "ok" },
+      { from: "q9", symbol: "RETORNO_OK", to: "qFinal", status: "ok" }
     ];
   }
 
@@ -414,9 +416,7 @@ function detectApplicationProtocol(packet: PacketConfig): string {
   };
 
   const udpMap: Record<number, string> = {
-    53: "DNS",
-    67: "DHCP",
-    68: "DHCP"
+    53: "DNS"
   };
 
   if (packet.transport === "TCP" && tcpMap[port]) {
@@ -462,6 +462,21 @@ async function mockSimulation(request: SimulationRequest): Promise<SimulationRes
     );
   }
 
+  const destinationPort = Number(request.packet.destinationPort);
+  if (
+    !/^\d+$/.test(request.packet.destinationPort) ||
+    !Number.isInteger(destinationPort) ||
+    destinationPort < 1 ||
+    destinationPort > 65535
+  ) {
+    return droppedMockResponse(
+      request,
+      "El puerto destino debe estar entre 1 y 65535.",
+      ["PC1"],
+      { networkTrace: defaultPortFailureTransitions() }
+    );
+  }
+
   if (request.pc1.gateway !== request.router.eth0.ip) {
     return droppedMockResponse(
       request,
@@ -473,8 +488,12 @@ async function mockSimulation(request: SimulationRequest): Promise<SimulationRes
   if (request.pc2.gateway !== request.router.eth1.ip) {
     return droppedMockResponse(
       request,
-      "El enrutador no encuentra retorno valido hacia la puerta de enlace de PC2.",
-      ["PC1", "Switch1", "Router1"]
+      "PC2 recibio la solicitud, pero envia la respuesta a un gateway que no coincide con Router1 eth1.",
+      canonicalPath,
+      {
+        resultLabel: "PC2 alcanzado; respuesta sin retorno",
+        networkTrace: defaultNetworkReturnFailureTransitions()
+      }
     );
   }
 
@@ -529,21 +548,25 @@ async function mockSimulation(request: SimulationRequest): Promise<SimulationRes
 function droppedMockResponse(
   request: SimulationRequest,
   reason: string,
-  reachedPath: string[]
+  reachedPath: string[],
+  options?: {
+    networkTrace?: AutomataTransition[];
+    resultLabel?: string;
+  }
 ): SimulationResponse {
   const protocol = detectApplicationProtocol(request.packet);
   return {
     delivered: false,
     networkAccepted: false,
     protocolAccepted: false,
-    resultLabel: "Paquete descartado",
+    resultLabel: options?.resultLabel ?? "Paquete descartado",
     reachedPath,
     fullPath: canonicalPath,
     detectedProtocol: protocol,
     reason,
     steps: defaultSteps(request, false, false, reason),
     networkAutomata: defaultNetworkAutomataDefinition,
-    networkAutomataTrace: defaultNetworkTransitions(false),
+    networkAutomataTrace: options?.networkTrace ?? defaultNetworkTransitions(false),
     protocolAutomata: buildDefaultProtocolAutomataDefinition(request.packet, protocol, false),
     protocolAutomataTrace: defaultProtocolTransitions(
       request.packet,
@@ -555,7 +578,27 @@ function droppedMockResponse(
   };
 }
 
-const defaultNetworkStates = ["q0", "q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8", "qFinal", "qError"];
+function defaultNetworkReturnFailureTransitions(): AutomataTransition[] {
+  const successfulPrefix = defaultNetworkTransitions(true).slice(0, -1);
+  return successfulPrefix.concat({
+    from: "q9",
+    symbol: "GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER",
+    to: "qError",
+    status: "error"
+  });
+}
+
+function defaultPortFailureTransitions(): AutomataTransition[] {
+  return [
+    { from: "q0", symbol: "IP_ORIGEN_OK", to: "q1", status: "ok" },
+    { from: "q1", symbol: "IP_DESTINO_OK", to: "q2", status: "ok" },
+    { from: "q2", symbol: "MASCARA_OK", to: "q3", status: "ok" },
+    { from: "q3", symbol: "TRANSPORTE_OK", to: "q4", status: "ok" },
+    { from: "q4", symbol: "PUERTO_INVALIDO", to: "qError", status: "error" }
+  ];
+}
+
+const defaultNetworkStates = ["q0", "q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8", "q9", "qFinal", "qError"];
 const defaultNetworkAlphabet = [
   "IP_ORIGEN_OK",
   "IP_ORIGEN_INVALIDA",
@@ -579,8 +622,11 @@ const defaultNetworkAlphabet = [
   "GATEWAY_OK",
   "RUTA_OK",
   "RUTA_NO_ENCONTRADA",
-  "RUTA_DESTINO_INVALIDA",
-  "DESTINO_ALCANZADO"
+  "DESTINO_ALCANZADO",
+  "GATEWAY_DESTINO_FORMATO_INVALIDO",
+  "GATEWAY_DESTINO_FUERA_DE_RED",
+  "GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER",
+  "RETORNO_OK"
 ];
 const defaultNetworkExplicitTransitions = [
   { from: "q0", symbol: "IP_ORIGEN_OK", to: "q1" },
@@ -605,8 +651,11 @@ const defaultNetworkExplicitTransitions = [
   { from: "q6", symbol: "GATEWAY_OK", to: "q7" },
   { from: "q7", symbol: "RUTA_OK", to: "q8" },
   { from: "q7", symbol: "RUTA_NO_ENCONTRADA", to: "qError" },
-  { from: "q7", symbol: "RUTA_DESTINO_INVALIDA", to: "qError" },
-  { from: "q8", symbol: "DESTINO_ALCANZADO", to: "qFinal" }
+  { from: "q8", symbol: "DESTINO_ALCANZADO", to: "q9" },
+  { from: "q9", symbol: "GATEWAY_DESTINO_FORMATO_INVALIDO", to: "qError" },
+  { from: "q9", symbol: "GATEWAY_DESTINO_FUERA_DE_RED", to: "qError" },
+  { from: "q9", symbol: "GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER", to: "qError" },
+  { from: "q9", symbol: "RETORNO_OK", to: "qFinal" }
 ];
 
 const defaultNetworkAutomataDefinition: AutomataDefinition = {
@@ -741,29 +790,6 @@ function buildUdpPhase(
     ];
   }
 
-  if (detectedProtocol === "DHCP") {
-    const dhcpStart: AutomataTransition[] = [
-      { from: startState, symbol: "UDP_DATAGRAM_OUT", to: "pUdpTx", status: "ok" },
-      { from: "pUdpTx", symbol: "DHCP_DISCOVER", to: "pDhcpSelecting", status: "ok" }
-    ];
-
-    if (!delivered) {
-      dhcpStart.push({
-        from: "pDhcpSelecting",
-        symbol: "DHCP_TIMEOUT",
-        to: "pDhcpError",
-        status: "error"
-      });
-      return dhcpStart;
-    }
-
-    return dhcpStart.concat([
-      { from: "pDhcpSelecting", symbol: "DHCP_OFFER", to: "pDhcpRequesting", status: "ok" },
-      { from: "pDhcpRequesting", symbol: "DHCP_REQUEST", to: "pDhcpBinding", status: "ok" },
-      { from: "pDhcpBinding", symbol: "DHCP_ACK", to: "pDhcpBound", status: "ok" }
-    ]);
-  }
-
   return [
     { from: startState, symbol: "UDP_DATAGRAM_OUT", to: "pUdpTx", status: "ok" },
     {
@@ -780,12 +806,16 @@ function isPrecheckFailure(failureReason: string): boolean {
     failureReason.includes("ip de pc1 invalida") ||
     failureReason.includes("ip de pc2 invalida") ||
     failureReason.includes("mascara") ||
-    failureReason.includes("quedaron en la misma red")
+    failureReason.includes("quedaron en la misma red") ||
+    failureReason.includes("puerto")
   );
 }
 
 function isArpFailure(failureReason: string): boolean {
-  return failureReason.includes("gateway") || failureReason.includes("puerta de enlace");
+  return (
+    failureReason.includes("pc1") &&
+    (failureReason.includes("gateway") || failureReason.includes("puerta de enlace"))
+  );
 }
 
 function parseIpv4(value: string): number[] | null {

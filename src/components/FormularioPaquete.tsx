@@ -11,9 +11,7 @@ const PORT_OPTIONS: Record<TransportProtocol, PortOption[]> = {
     { value: "80", label: "HTTP - 80" }
   ],
   UDP: [
-    { value: "53", label: "DNS - 53" },
-    { value: "67", label: "DHCP servidor - 67" },
-    { value: "68", label: "DHCP cliente - 68" }
+    { value: "53", label: "DNS - 53" }
   ]
 };
 

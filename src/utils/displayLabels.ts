@@ -18,7 +18,8 @@ const STATE_LABELS: Record<string, string> = {
   q6: "LAN diferentes",
   q7: "Puerta enlace",
   q8: "Ruta valida",
-  qFinal: "Entregado",
+  q9: "Destino alcanzado",
+  qFinal: "Comunicacion completada",
   qError: "Rechazo permanente",
   p0: "Inicio protocolo",
   pL2: "Trama lista",
@@ -29,18 +30,13 @@ const STATE_LABELS: Record<string, string> = {
   pTcpSynReceived: "SYN-ACK recibido",
   pTcpEstablished: "TCP conectado",
   pTcpFinWait: "Cierre TCP",
-  pTcpClosed: "TCP cerrado",
-  pTcpError: "Error TCP",
+  pTcpClosed: "Conexion TCP finalizada",
+  pTcpError: "Conexion TCP rechazada",
   pUdpTx: "UDP enviado",
   pUdpError: "Error UDP",
   pDnsWait: "Espera DNS",
   pDnsOk: "DNS resuelto",
   pDnsError: "Error DNS",
-  pDhcpSelecting: "Buscando DHCP",
-  pDhcpRequesting: "Solicitando DHCP",
-  pDhcpBinding: "Asignando DHCP",
-  pDhcpBound: "DHCP asignado",
-  pDhcpError: "Error DHCP",
   pProtocolError: "Error protocolo",
   pSink: "Rechazo permanente protocolo"
 };
@@ -65,7 +61,10 @@ const TRANSITION_LABELS: Record<string, string> = {
   GATEWAY_FUERA_DE_RED: "Puerta de enlace fuera de red",
   GATEWAY_NO_CORRESPONDE_ROUTER: "Puerta de enlace no coincide",
   RUTA_NO_ENCONTRADA: "Ruta no encontrada",
-  RUTA_DESTINO_INVALIDA: "Ruta destino invalida",
+  GATEWAY_DESTINO_FORMATO_INVALIDO: "Gateway de retorno invalido",
+  GATEWAY_DESTINO_FUERA_DE_RED: "Gateway de retorno fuera de red",
+  GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER: "Gateway de retorno incorrecto",
+  RETORNO_OK: "Ruta de retorno valida",
   IP_ORIGEN_INVALIDA: "IP de origen invalida",
   IP_DESTINO_INVALIDA: "IP de destino invalida",
   MASCARA_INVALIDA: "Mascara invalida",
@@ -85,19 +84,13 @@ const TRANSITION_LABELS: Record<string, string> = {
   UDP_DATAGRAM_OUT: "Datagrama UDP enviado",
   DNS_QUERY: "Consulta DNS",
   DNS_RESPONSE: "Respuesta DNS",
-  DNS_TIMEOUT: "Tiempo de espera DNS",
-  DHCP_DISCOVER: "Busqueda DHCP",
-  DHCP_OFFER: "Oferta DHCP",
-  DHCP_REQUEST: "Solicitud DHCP",
-  DHCP_ACK: "Confirmacion DHCP",
-  DHCP_TIMEOUT: "Tiempo de espera DHCP"
+  DNS_TIMEOUT: "Tiempo de espera DNS"
 };
 
 const PROTOCOL_LABELS: Record<string, string> = {
   DNS: "DNS",
   HTTP: "HTTP",
-  HTTPS: "HTTPS",
-  DHCP: "DHCP"
+  HTTPS: "HTTPS"
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -162,6 +155,14 @@ export function formatProtocolName(protocol: string): string {
 
 export function formatStatusLabel(status: string): string {
   return STATUS_LABELS[status] ?? status;
+}
+
+export function formatProtocolOutcome(networkAccepted: boolean, protocolAccepted: boolean): string {
+  if (!networkAccepted) {
+    return "No completado por falla de red";
+  }
+
+  return protocolAccepted ? "Aceptado" : "Rechazado";
 }
 
 function humanizeIdentifier(value: string): string {

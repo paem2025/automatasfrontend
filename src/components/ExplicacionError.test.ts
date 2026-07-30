@@ -17,15 +17,15 @@ const rejectedResult: SimulationResponse = {
   networkAccepted: false,
   protocolAccepted: false,
   resultLabel: "Paquete descartado",
-  reachedPath: ["PC1", "Switch1", "Router1", "Switch2"],
+  reachedPath: ["PC1", "Switch1", "Router1", "Switch2", "PC2"],
   fullPath: ["PC1", "Switch1", "Router1", "Switch2", "PC2"],
   detectedProtocol: "HTTPS",
   reason: "El gateway de PC2 no coincide con Router1 eth1.",
   steps: [
-    { description: "8. Router1 busca una ruta directamente conectada.", status: "error" }
+    { description: "10. PC2 envia la respuesta hacia una puerta de enlace incorrecta.", status: "error" }
   ],
   networkAutomataTrace: [
-    { from: "q7", symbol: "RUTA_DESTINO_INVALIDA", to: "qError", status: "error" }
+    { from: "q9", symbol: "GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER", to: "qError", status: "error" }
   ],
   protocolAutomataTrace: [
     { from: "p0", symbol: "FRAME_READY", to: "pL2", status: "ok" },
@@ -38,9 +38,9 @@ describe("buildDiagnosis", () => {
   it("conserva por separado la causa de red y la consecuencia de protocolo", () => {
     const diagnosis = buildDiagnosis(null, rejectedResult, request);
 
-    expect(diagnosis.failedNetworkTransition?.symbol).toBe("RUTA_DESTINO_INVALIDA");
+    expect(diagnosis.failedNetworkTransition?.symbol).toBe("GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER");
     expect(diagnosis.failedProtocolTransition?.symbol).toBe("TCP_TIMEOUT");
-    expect(diagnosis.failedTransition?.symbol).toBe("RUTA_DESTINO_INVALIDA");
+    expect(diagnosis.failedTransition?.symbol).toBe("GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER");
   });
 
   it("usa el rechazo de protocolo como causa principal cuando no existe uno de red", () => {
@@ -49,7 +49,7 @@ describe("buildDiagnosis", () => {
       networkAccepted: true,
       reachedPath: rejectedResult.fullPath,
       networkAutomataTrace: [
-        { from: "q8", symbol: "DESTINO_ALCANZADO", to: "qFinal", status: "ok" }
+        { from: "q9", symbol: "RETORNO_OK", to: "qFinal", status: "ok" }
       ],
       protocolAutomataTrace: [
         { from: "pArpOk", symbol: "TCP_SYN", to: "pTcpSynSent", status: "ok" },

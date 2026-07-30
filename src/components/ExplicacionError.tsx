@@ -235,12 +235,14 @@ function explainTransition(transition: AutomataTransition): string {
     GATEWAY_FUERA_DE_RED: "PC1 no puede alcanzar su puerta de enlace porque no pertenece a la misma subred.",
     GATEWAY_NO_CORRESPONDE_ROUTER: "PC1 envia a la puerta de enlace indicada, pero esa direccion no coincide con la interfaz del enrutador.",
     RUTA_NO_ENCONTRADA: "El enrutador no encontro una ruta valida hacia la red donde esta PC2.",
-    RUTA_DESTINO_INVALIDA: "La red destino o su puerta de enlace no son coherentes con la configuracion del enrutador.",
+    GATEWAY_DESTINO_FORMATO_INVALIDO: "PC2 recibio la solicitud, pero su puerta de enlace no tiene un formato valido para enviar la respuesta.",
+    GATEWAY_DESTINO_FUERA_DE_RED: "PC2 recibio la solicitud, pero su puerta de enlace esta fuera de la red local.",
+    GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER: "PC2 recibio la solicitud, pero envio la respuesta a una direccion que no corresponde a Router1 eth1.",
     IP_ORIGEN_INVALIDA: "La IP de origen no tiene un formato valido para la simulacion.",
     IP_DESTINO_INVALIDA: "La IP de destino no tiene un formato valido para la simulacion.",
     MASCARA_INVALIDA: "Una mascara no permite calcular correctamente la pertenencia de red.",
     TRANSPORTE_INVALIDO: "El transporte debe ser TCP o UDP.",
-    PUERTO_INVALIDO: "El puerto debe ser numerico y estar dentro del rango 0-65535.",
+    PUERTO_INVALIDO: "El puerto debe ser numerico y estar dentro del rango 1-65535.",
     IP_HOST_NO_UTILIZABLE: "Una IP asignada corresponde a una direccion de red o de broadcast.",
     IP_DUPLICADA: "Dos equipos o interfaces intentan utilizar la misma direccion IP.",
     MASCARAS_INCOHERENTES: "Una PC y la interfaz del router conectada a su LAN tienen mascaras diferentes.",
@@ -250,8 +252,7 @@ function explainTransition(transition: AutomataTransition): string {
     ARP_TIMEOUT_GATEWAY: "PC1 no pudo resolver la direccion de la puerta de enlace mediante ARP.",
     TCP_TIMEOUT: "No se completo la conexion TCP.",
     TCP_RST: "PC2 fue alcanzado, pero rechazo la conexion porque no hay un servicio escuchando en ese puerto TCP.",
-    DNS_TIMEOUT: "No llego una respuesta DNS.",
-    DHCP_TIMEOUT: "No se completo el intercambio DHCP."
+    DNS_TIMEOUT: "No llego una respuesta DNS."
   };
 
   return explanations[transition.symbol] ?? "Esta transicion representa la condicion exacta que llevo al rechazo.";
@@ -274,6 +275,18 @@ function buildRecommendations(
   }
 
   if (
+    normalizedReason.includes("pc2 recibio") ||
+    normalizedReason.includes("retorno") ||
+    symbol.startsWith("GATEWAY_DESTINO")
+  ) {
+    return [
+      `La puerta de enlace de PC2 debe coincidir con eth1 (${request.router.eth1.ip}).`,
+      "Revisar que PC2, su gateway y Router1 eth1 pertenezcan a la misma red.",
+      "Recordar que la solicitud puede llegar a PC2 aunque la respuesta no pueda regresar a PC1."
+    ];
+  }
+
+  if (
     normalizedReason.includes("gateway") ||
     normalizedReason.includes("puerta de enlace") ||
     symbol.includes("GATEWAY") ||
@@ -286,7 +299,7 @@ function buildRecommendations(
     ];
   }
 
-  if (normalizedReason.includes("retorno") || normalizedReason.includes("pc2") || symbol.includes("RUTA")) {
+  if (symbol.includes("RUTA")) {
     return [
       `La puerta de enlace de PC2 deberia coincidir con eth1 (${request.router.eth1.ip}).`,
       "Revisar que PC2 y eth1 pertenezcan a la misma red.",
@@ -297,7 +310,7 @@ function buildRecommendations(
   if (normalizedReason.includes("puerto") || symbol === "PUERTO_INVALIDO" || symbol === "TRANSPORTE_INVALIDO") {
     return [
       "Seleccionar TCP o UDP como transporte.",
-      "Ingresar un puerto numerico entre 0 y 65535."
+      "Ingresar un puerto numerico entre 1 y 65535."
     ];
   }
 
@@ -317,7 +330,7 @@ function buildRecommendations(
     ];
   }
 
-  if (symbol.includes("DNS") || symbol.includes("DHCP")) {
+  if (symbol.includes("DNS")) {
     return [
       "Revisar que el transporte y el puerto coincidan con el protocolo esperado.",
       "Confirmar que el destino o servicio pueda responder.",

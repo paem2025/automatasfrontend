@@ -46,10 +46,11 @@ export default function ComparacionEscenarios() {
               value: `${demoFailureScenario.pc2.gateway} ≠ Router ${demoFailureScenario.router.eth1.ip}`,
               status: "error"
             },
-            { label: "Red", value: "La configuracion no coincide", status: "error" },
-            { label: "TCP", value: "No puede completarse", status: "stopped" }
+            { label: "Ida", value: "La solicitud llega a PC2", status: "ok" },
+            { label: "Retorno", value: "La respuesta usa un gateway incorrecto", status: "error" },
+            { label: "TCP", value: "PC1 no recibe la respuesta", status: "stopped" }
           ]}
-          result="Falla la red"
+          result="Falla el camino de retorno"
         />
 
         <ScenarioCard
@@ -79,8 +80,8 @@ export default function ComparacionEscenarios() {
             <code>pTcpClosed</code>.
           </p>
           <p>
-            <strong>Error de red:</strong> transición{" "}
-            <code>RUTA_DESTINO_INVALIDA</code> y estado <code>qError</code>.
+            <strong>Error de red:</strong> PC2 alcanza <code>q9</code>, la transición{" "}
+            <code>GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER</code> conduce a <code>qError</code>.
           </p>
           <p>
             <strong>Error de protocolo:</strong> red en <code>qFinal</code>, respuesta{" "}

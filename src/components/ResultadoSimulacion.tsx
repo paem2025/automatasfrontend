@@ -1,5 +1,5 @@
 import { SimulationResponse } from "../types/simulation";
-import { formatNetworkPath, formatProtocolName } from "../utils/displayLabels";
+import { formatNetworkPath, formatProtocolName, formatProtocolOutcome } from "../utils/displayLabels";
 
 interface ResultadoSimulacionProps {
   result: SimulationResponse | null;
@@ -19,6 +19,7 @@ export default function ResultadoSimulacion({
   onOpenProtocolAutomata
 }: ResultadoSimulacionProps) {
   const simulationAccepted = Boolean(result?.networkAccepted && result?.protocolAccepted);
+  const requestReachedPc2 = result?.reachedPath.at(-1) === "PC2";
 
   return (
     <section className="panel">
@@ -53,8 +54,13 @@ export default function ResultadoSimulacion({
             </p>
             <p>
               Recorrido: <strong>{formatNetworkPath(result.reachedPath)}</strong>
-              {!result.networkAccepted && " -> X"}
+              {!result.networkAccepted && !requestReachedPc2 && " -> X"}
             </p>
+            {!result.networkAccepted && requestReachedPc2 && (
+              <p>
+                Retorno: <strong>PC2 -&gt; X</strong> · la respuesta no pudo volver a PC1.
+              </p>
+            )}
             <p>
               Servicio inferido por puerto: <strong>{formatProtocolName(result.detectedProtocol)}</strong>
             </p>
@@ -62,7 +68,7 @@ export default function ResultadoSimulacion({
               Automata de red: <strong>{result.networkAccepted ? "Aceptado" : "Rechazado"}</strong>
               {" · "}
               Automata de protocolo:{" "}
-              <strong>{result.protocolAccepted ? "Aceptado" : "Rechazado"}</strong>
+              <strong>{formatProtocolOutcome(result.networkAccepted, result.protocolAccepted)}</strong>
             </p>
             {!result.protocolAccepted && (
               <p className="result-note">

@@ -13,7 +13,13 @@ import { buildPlaybackFrames } from "../data/cuadrosReproduccion";
 import { simulatePacket } from "../services/simulationApi";
 import { ValidationFieldErrors } from "../types/formValidation";
 import { PacketConfig, PcConfig, RouterConfig, SimulationRequest, SimulationResponse } from "../types/simulation";
-import { formatAutomataTransition, formatNetworkPath, formatProtocolName, formatStatusLabel } from "../utils/displayLabels";
+import {
+  formatAutomataTransition,
+  formatNetworkPath,
+  formatProtocolName,
+  formatProtocolOutcome,
+  formatStatusLabel
+} from "../utils/displayLabels";
 import { validateSimulationInput } from "../utils/validateSimulationInput";
 import RecorridoAutomata from "./RecorridoAutomata";
 import ComparacionEscenarios from "./ComparacionEscenarios";
@@ -741,7 +747,7 @@ function buildTextReport(payload: {
   lines.push(`Resultado: ${payload.result.resultLabel}`);
   lines.push(`Entregado: ${payload.result.delivered ? "Si" : "No"}`);
   lines.push(`Automata de red: ${payload.result.networkAccepted ? "Aceptado" : "Rechazado"}`);
-  lines.push(`Automata de protocolo: ${payload.result.protocolAccepted ? "Aceptado" : "Rechazado"}`);
+  lines.push(`Automata de protocolo: ${formatProtocolOutcome(payload.result.networkAccepted, payload.result.protocolAccepted)}`);
   lines.push(`Recorrido alcanzado: ${formatNetworkPath(payload.result.reachedPath)}`);
   lines.push(`Servicio inferido por puerto: ${formatProtocolName(payload.result.detectedProtocol)}`);
   lines.push(`Motivo: ${payload.result.reason}`);
