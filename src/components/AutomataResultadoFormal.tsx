@@ -29,10 +29,67 @@ export default function AutomataResultadoFormal({ automata, title, transitions }
       <div className="formal-result-layout formal-result-layout-summary">
         <article className="formal-section formal-definition">
           <p className="formal-section-title">{model.isComplete ? "AF completo" : "AF observado"}</p>
-          <code>
-            AF = &lt;{formatSet(model.states, formatAutomataState)}, {formatSet(model.alphabet, formatTransitionSymbol)}, delta,{" "}
-            {formatAutomataState(model.startState)}, {formatSet(model.finalStates, formatAutomataState)}&gt;
-          </code>
+          <div className="formal-tuple-heading">
+            <code>AF = (Q, Σ, δ, q₀, F)</code>
+            <span>Quintupla que define formalmente el automata</span>
+          </div>
+
+          <dl className="formal-tuple-grid">
+            <div className="formal-tuple-item">
+              <dt>
+                <code>Q</code>
+                <span>Conjunto de estados</span>
+              </dt>
+              <dd>
+                <code>{formatSet(model.states, formatAutomataState)}</code>
+              </dd>
+            </div>
+
+            <div className="formal-tuple-item">
+              <dt>
+                <code>Σ</code>
+                <span>Alfabeto de entrada</span>
+              </dt>
+              <dd>
+                <code>{formatSet(model.alphabet, formatTransitionSymbol)}</code>
+              </dd>
+            </div>
+
+            <div className="formal-tuple-item">
+              <dt>
+                <code>δ</code>
+                <span>Funcion de transicion</span>
+              </dt>
+              <dd>
+                <span>
+                  Define como cambia el estado ante cada simbolo. Se detallan{" "}
+                  <strong>{model.deltaLines.length}</strong> transiciones en la seccion inferior.
+                </span>
+              </dd>
+            </div>
+
+            <div className="formal-tuple-item">
+              <dt>
+                <code>q₀</code>
+                <span>Estado inicial</span>
+              </dt>
+              <dd>
+                <code>{formatAutomataState(model.startState)}</code>
+              </dd>
+            </div>
+
+            <div className="formal-tuple-item formal-tuple-final">
+              <dt>
+                <code>F</code>
+                <span>Estados de aceptacion</span>
+              </dt>
+              <dd>
+                <code>{formatSet(model.finalStates, formatAutomataState)}</code>
+                <small>Unicamente estos estados producen aceptacion.</small>
+              </dd>
+            </div>
+          </dl>
+
           <p>
             El recorrido parte desde <strong>{formatAutomataState(model.startState)}</strong> y termina en{" "}
             <strong>{formatAutomataState(model.lastState)}</strong>.

@@ -1943,6 +1943,127 @@ body::before {
   padding: 0.52rem 0.58rem;
 }
 
+.formal-tuple-heading {
+  border: 1px solid rgba(33, 115, 190, 0.25);
+  border-radius: 0.52rem;
+  background: linear-gradient(135deg, #eaf7ff, #f5fbff);
+  padding: 0.62rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.38rem 0.7rem;
+}
+
+.formal-tuple-heading > code {
+  display: inline;
+  width: fit-content;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #123f80;
+  font-size: 0.92rem;
+  font-weight: 750;
+}
+
+.formal-tuple-heading > span {
+  color: #52708f;
+  font-size: 0.74rem;
+}
+
+.formal-tuple-grid {
+  margin: 0;
+  display: grid;
+  gap: 0.42rem;
+}
+
+.formal-tuple-item {
+  min-width: 0;
+  border: 1px solid rgba(37, 115, 176, 0.2);
+  border-radius: 0.52rem;
+  background: rgba(246, 251, 255, 0.96);
+  display: grid;
+  grid-template-columns: minmax(148px, 0.42fr) minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.formal-tuple-item dt,
+.formal-tuple-item dd {
+  min-width: 0;
+  margin: 0;
+  padding: 0.5rem 0.56rem;
+}
+
+.formal-tuple-item dt {
+  border-right: 1px solid rgba(37, 115, 176, 0.17);
+  background: rgba(226, 243, 255, 0.82);
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.36rem;
+}
+
+.formal-tuple-item dt code {
+  width: 1.72rem;
+  height: 1.72rem;
+  border-radius: 0.42rem;
+  background: #167eb4;
+  color: #ffffff;
+  display: grid;
+  place-content: center;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.formal-tuple-item dt span {
+  color: #315778;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.formal-tuple-item dd {
+  display: grid;
+  align-content: center;
+  gap: 0.24rem;
+  color: #304963;
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.formal-tuple-item dd code {
+  display: inline;
+  max-width: 100%;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #173e70;
+  font-size: 0.72rem;
+  line-height: 1.42;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.formal-tuple-item dd small {
+  color: #54718c;
+  font-size: 0.68rem;
+}
+
+.formal-tuple-final {
+  border-color: rgba(36, 153, 108, 0.32);
+}
+
+.formal-tuple-final dt {
+  border-right-color: rgba(36, 153, 108, 0.22);
+  background: rgba(220, 248, 236, 0.75);
+}
+
+.formal-tuple-final dt code {
+  background: #24996c;
+}
+
 .formal-definition p,
 .formal-explanation-card p {
   margin: 0;
@@ -2407,6 +2528,15 @@ body::before {
 }
 
 @media (max-width: 720px) {
+  .formal-tuple-item {
+    grid-template-columns: 1fr;
+  }
+
+  .formal-tuple-item dt {
+    border-right: 0;
+    border-bottom: 1px solid rgba(37, 115, 176, 0.17);
+  }
+
   .app-shell {
     width: min(1240px, 100% - 1rem);
     padding-top: 1rem;
