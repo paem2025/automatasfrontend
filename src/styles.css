@@ -922,6 +922,20 @@ body::before {
   background: rgba(255, 107, 107, 0.1);
 }
 
+.error-detail-protocol {
+  border-color: rgba(255, 193, 92, 0.52);
+  background: rgba(255, 193, 92, 0.09);
+}
+
+.error-detail-protocol .error-detail-kicker {
+  color: #ffd18a !important;
+}
+
+.error-detail-protocol .error-transition-code {
+  border-color: rgba(255, 193, 92, 0.52);
+  color: #ffe1ad;
+}
+
 .error-detail-card h3 {
   margin: 0;
   font-size: 1rem;

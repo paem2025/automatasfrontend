@@ -37,14 +37,44 @@ export default function ExplicacionError({ apiError, request, result }: Explicac
         </article>
       </div>
 
-      {diagnosis.failedTransition && (
-        <article className="error-detail-card">
-          <p className="error-detail-kicker">Transicion que produjo el rechazo</p>
-          <code className="error-transition-code">
-            {formatAutomataTransition(diagnosis.failedTransition)}
-          </code>
-          <p>{diagnosis.transitionExplanation}</p>
-        </article>
+      {(diagnosis.failedNetworkTransition || diagnosis.failedProtocolTransition) && (
+        <div className="error-detail-grid">
+          {diagnosis.failedNetworkTransition && (
+            <article className="error-detail-card error-detail-main">
+              <p className="error-detail-kicker">Causa principal · Automata de red</p>
+              <h3>La validacion de red rechazo la configuracion</h3>
+              <code className="error-transition-code">
+                {formatAutomataTransition(diagnosis.failedNetworkTransition)}
+              </code>
+              <p>{explainTransition(diagnosis.failedNetworkTransition)}</p>
+            </article>
+          )}
+
+          {diagnosis.failedProtocolTransition && (
+            <article className="error-detail-card error-detail-protocol">
+              <p className="error-detail-kicker">
+                {diagnosis.failedNetworkTransition
+                  ? "Consecuencia · Automata de protocolo"
+                  : "Causa principal · Automata de protocolo"}
+              </p>
+              <h3>
+                {diagnosis.failedNetworkTransition
+                  ? "El protocolo no pudo completar su recorrido"
+                  : "El protocolo produjo el rechazo"}
+              </h3>
+              <code className="error-transition-code">
+                {formatAutomataTransition(diagnosis.failedProtocolTransition)}
+              </code>
+              <p>{explainTransition(diagnosis.failedProtocolTransition)}</p>
+              <p>
+                {explainProtocolRelationship(
+                  diagnosis.failedProtocolTransition,
+                  diagnosis.failedNetworkTransition
+                )}
+              </p>
+            </article>
+          )}
+        </div>
       )}
 
       <div className="error-detail-grid">
@@ -80,10 +110,12 @@ export default function ExplicacionError({ apiError, request, result }: Explicac
   );
 }
 
-function buildDiagnosis(apiError: string | null, result: SimulationResponse | null, request: SimulationRequest) {
+export function buildDiagnosis(apiError: string | null, result: SimulationResponse | null, request: SimulationRequest) {
   if (apiError) {
     return {
       failedStep: null,
+      failedNetworkTransition: null,
+      failedProtocolTransition: null,
       failedTransition: null,
       reason: apiError,
       recommendations: [
@@ -95,7 +127,6 @@ function buildDiagnosis(apiError: string | null, result: SimulationResponse | nu
       stopPoint: "Antes de iniciar el recorrido",
       summary: "El error no viene del paquete sino de la comunicacion con el servicio de simulacion.",
       title: "No se pudo ejecutar la simulacion",
-      transitionExplanation: "",
       values: [
         { label: "Ruta del servicio", value: "/api/simulate" },
         { label: "Transporte", value: request.packet.transport },
@@ -107,6 +138,8 @@ function buildDiagnosis(apiError: string | null, result: SimulationResponse | nu
   if (!result) {
     return {
       failedStep: null,
+      failedNetworkTransition: null,
+      failedProtocolTransition: null,
       failedTransition: null,
       reason: "Todavia no hay una simulacion con error para explicar.",
       recommendations: ["Ejecutar una simulacion para generar un diagnostico."],
@@ -114,7 +147,6 @@ function buildDiagnosis(apiError: string | null, result: SimulationResponse | nu
       stopPoint: "Sin simulacion",
       summary: "Ejecuta el test para ver una explicacion detallada.",
       title: "Sin error detectado",
-      transitionExplanation: "",
       values: []
     };
   }
@@ -122,6 +154,8 @@ function buildDiagnosis(apiError: string | null, result: SimulationResponse | nu
   if (result.delivered) {
     return {
       failedStep: null,
+      failedNetworkTransition: null,
+      failedProtocolTransition: null,
       failedTransition: null,
       reason: result.reason,
       recommendations: ["El paquete fue entregado correctamente; no hay error que corregir."],
@@ -129,7 +163,6 @@ function buildDiagnosis(apiError: string | null, result: SimulationResponse | nu
       stopPoint: formatNetworkPath(result.reachedPath),
       summary: "La simulacion termino de forma correcta.",
       title: "No hay error en esta simulacion",
-      transitionExplanation: "",
       values: buildRelevantValues(request)
     };
   }
@@ -143,6 +176,8 @@ function buildDiagnosis(apiError: string | null, result: SimulationResponse | nu
 
   return {
     failedStep,
+    failedNetworkTransition,
+    failedProtocolTransition,
     failedTransition,
     reason: result.reason,
     recommendations,
@@ -150,11 +185,23 @@ function buildDiagnosis(apiError: string | null, result: SimulationResponse | nu
     stopPoint,
     summary: "El paquete fue descartado porque una condicion del automata llevo a un estado de rechazo.",
     title: result.resultLabel,
-    transitionExplanation: failedTransition
-      ? explainTransition(failedTransition)
-      : "El servicio marco la simulacion como fallida, pero no envio una transicion de error explicita.",
     values: buildRelevantValues(request)
   };
+}
+
+function explainProtocolRelationship(
+  protocolTransition: AutomataTransition,
+  networkTransition: AutomataTransition | null
+): string {
+  if (!networkTransition) {
+    return "El rechazo se produjo dentro del intercambio representado por el automata de protocolo.";
+  }
+
+  if (protocolTransition.symbol === "PRECHECK_FAILED") {
+    return "El protocolo no llego a comenzar porque la configuracion ya habia sido rechazada por el automata de red.";
+  }
+
+  return "Esta falla protocolar es una consecuencia del problema de red: no representa un segundo error independiente.";
 }
 
 function findFailedTransition(transitions: AutomataTransition[]): AutomataTransition | null {
