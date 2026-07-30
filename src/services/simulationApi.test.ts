@@ -9,7 +9,7 @@ const request: SimulationRequest = {
     eth0: { ip: "192.168.1.1", mask: "255.255.255.0" },
     eth1: { ip: "10.0.0.1", mask: "255.255.255.0" }
   },
-  packet: { transport: "TCP", destinationPort: "443" }
+  packet: { transport: "TCP", destinationPort: "443", destinationService: "AVAILABLE" }
 };
 
 describe("normalizeSimulationResponse", () => {
@@ -32,6 +32,27 @@ describe("normalizeSimulationResponse", () => {
     const response = normalizeSimulationResponse({ packet_delivered: "false" }, request);
 
     expect(response.delivered).toBe(false);
+  });
+
+  it("conserva por separado la aceptacion de red y el rechazo de protocolo", () => {
+    const response = normalizeSimulationResponse(
+      {
+        delivered: false,
+        networkAccepted: true,
+        protocolAccepted: false
+      },
+      request
+    );
+
+    expect(response.networkAccepted).toBe(true);
+    expect(response.protocolAccepted).toBe(false);
+    expect(response.reachedPath).toEqual([
+      "PC1",
+      "Switch1",
+      "Router1",
+      "Switch2",
+      "PC2"
+    ]);
   });
 
   it("conserva el estado de rechazo permanente y las transiciones implicitas del AFD", () => {

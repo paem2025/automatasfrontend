@@ -1,4 +1,5 @@
 export type TransportProtocol = "TCP" | "UDP";
+export type DestinationServiceState = "AVAILABLE" | "TCP_PORT_CLOSED";
 
 export interface PcConfig {
   ip: string;
@@ -19,6 +20,7 @@ export interface RouterConfig {
 export interface PacketConfig {
   transport: TransportProtocol;
   destinationPort: string;
+  destinationService: DestinationServiceState;
 }
 
 export interface SimulationRequest {
@@ -64,6 +66,8 @@ export interface AutomataDefinition {
 
 export interface SimulationResponse {
   delivered: boolean;
+  networkAccepted: boolean;
+  protocolAccepted: boolean;
   resultLabel: string;
   reachedPath: string[];
   fullPath: string[];

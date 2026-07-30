@@ -9,11 +9,13 @@ const request: SimulationRequest = {
     eth0: { ip: "192.168.1.1", mask: "255.255.255.0" },
     eth1: { ip: "10.0.0.1", mask: "255.255.255.0" }
   },
-  packet: { transport: "TCP", destinationPort: "443" }
+  packet: { transport: "TCP", destinationPort: "443", destinationService: "AVAILABLE" }
 };
 
 const rejectedResult: SimulationResponse = {
   delivered: false,
+  networkAccepted: false,
+  protocolAccepted: false,
   resultLabel: "Paquete descartado",
   reachedPath: ["PC1", "Switch1", "Router1", "Switch2"],
   fullPath: ["PC1", "Switch1", "Router1", "Switch2", "PC2"],
@@ -44,16 +46,23 @@ describe("buildDiagnosis", () => {
   it("usa el rechazo de protocolo como causa principal cuando no existe uno de red", () => {
     const protocolOnlyResult: SimulationResponse = {
       ...rejectedResult,
-      networkAutomataTrace: rejectedResult.networkAutomataTrace.map((transition) => ({
-        ...transition,
-        status: "ok"
-      }))
+      networkAccepted: true,
+      reachedPath: rejectedResult.fullPath,
+      networkAutomataTrace: [
+        { from: "q8", symbol: "DESTINO_ALCANZADO", to: "qFinal", status: "ok" }
+      ],
+      protocolAutomataTrace: [
+        { from: "pArpOk", symbol: "TCP_SYN", to: "pTcpSynSent", status: "ok" },
+        { from: "pTcpSynSent", symbol: "TCP_RST", to: "pTcpError", status: "error" }
+      ],
+      reason: "PC2 fue alcanzado, pero no hay un servicio escuchando en el puerto 443."
     };
 
     const diagnosis = buildDiagnosis(null, protocolOnlyResult, request);
 
     expect(diagnosis.failedNetworkTransition).toBeNull();
-    expect(diagnosis.failedProtocolTransition?.symbol).toBe("TCP_TIMEOUT");
-    expect(diagnosis.failedTransition?.symbol).toBe("TCP_TIMEOUT");
+    expect(diagnosis.failedProtocolTransition?.symbol).toBe("TCP_RST");
+    expect(diagnosis.failedTransition?.symbol).toBe("TCP_RST");
+    expect(diagnosis.summary).toContain("red alcanzo correctamente");
   });
 });

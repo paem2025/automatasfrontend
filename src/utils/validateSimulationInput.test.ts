@@ -9,7 +9,7 @@ const validRequest: SimulationRequest = {
     eth0: { ip: "192.168.1.1", mask: "255.255.255.0" },
     eth1: { ip: "10.0.0.1", mask: "255.255.255.0" }
   },
-  packet: { transport: "TCP", destinationPort: "443" }
+  packet: { transport: "TCP", destinationPort: "443", destinationService: "AVAILABLE" }
 };
 
 describe("validateSimulationInput", () => {
@@ -34,7 +34,7 @@ describe("validateSimulationInput", () => {
   it("permite que el automata evalúe puertos fuera de rango", () => {
     const result = validateSimulationInput({
       ...validRequest,
-      packet: { transport: "UDP", destinationPort: "65536" }
+      packet: { transport: "UDP", destinationPort: "65536", destinationService: "AVAILABLE" }
     });
 
     expect(result.valid).toBe(true);
@@ -44,7 +44,7 @@ describe("validateSimulationInput", () => {
   it("exige puerto para los transportes permitidos", () => {
     const result = validateSimulationInput({
       ...validRequest,
-      packet: { transport: "UDP", destinationPort: "" }
+      packet: { transport: "UDP", destinationPort: "", destinationService: "AVAILABLE" }
     });
 
     expect(result.valid).toBe(false);
@@ -55,7 +55,7 @@ describe("validateSimulationInput", () => {
     const result = validateSimulationInput({
       ...validRequest,
       pc1: { ...validRequest.pc1, ip: "" },
-      packet: { transport: "TCP", destinationPort: "" }
+      packet: { transport: "TCP", destinationPort: "", destinationService: "AVAILABLE" }
     });
 
     expect(result.valid).toBe(false);

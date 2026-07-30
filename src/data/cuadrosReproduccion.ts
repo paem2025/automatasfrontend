@@ -108,6 +108,7 @@ function describeProtocolTransition(transition: AutomataTransition): string {
     TCP_SYN_ACK: "El extremo remoto responde con SYN-ACK.",
     TCP_ACK: "PC1 confirma con ACK y la sesion TCP queda establecida.",
     TCP_TIMEOUT: "No llego SYN-ACK dentro de tiempo; la sesion TCP falla.",
+    TCP_RST: "PC2 responde RST: el equipo es alcanzable, pero no hay un servicio escuchando en ese puerto TCP.",
     TCP_FIN: "Se inicia el cierre ordenado de la sesion TCP.",
     TCP_FIN_ACK: "La sesion TCP se cierra de forma controlada.",
     UDP_DATAGRAM_OUT: "Se envia un datagrama UDP sin conexion previa.",

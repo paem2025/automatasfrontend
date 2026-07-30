@@ -6,6 +6,7 @@ import {
   defaultPc2Config,
   defaultRouterConfig,
   demoFailureScenario,
+  demoProtocolFailureScenario,
   demoSuccessScenario
 } from "../data/configuracionPredeterminada";
 import { buildPlaybackFrames } from "../data/cuadrosReproduccion";
@@ -38,7 +39,7 @@ type ModalView =
   | "errorDetails"
   | null;
 
-type SelectedScenario = "success" | "failure" | null;
+type SelectedScenario = "success" | "failure" | "protocolFailure" | null;
 
 interface StoredConfiguration {
   pc1: PcConfig;
@@ -275,7 +276,7 @@ export default function PaginaSimulador() {
         router={router}
         path={canonicalPath}
         reachedPath={result ? animatedReachedPath : []}
-        delivered={result?.delivered ?? null}
+        delivered={result?.networkAccepted ?? null}
         isLoading={isLoading}
         packetNode={activeFrame?.packetNode ?? null}
         activeLinkIndex={activeLinkIndex}
@@ -336,6 +337,18 @@ export default function PaginaSimulador() {
             onClick={() => applyScenario(demoFailureScenario, "failure")}
           >
             {selectedScenario === "failure" ? "✓ Caso con error cargado" : "Caso con error"}
+          </button>
+          <button
+            className={`hub-button scenario-button scenario-button-protocol ${
+              selectedScenario === "protocolFailure" ? "is-selected" : ""
+            }`}
+            type="button"
+            aria-pressed={selectedScenario === "protocolFailure"}
+            onClick={() => applyScenario(demoProtocolFailureScenario, "protocolFailure")}
+          >
+            {selectedScenario === "protocolFailure"
+              ? "✓ Caso de protocolo cargado"
+              : "Error de protocolo"}
           </button>
           {selectedScenario && (
             <span
@@ -641,7 +654,9 @@ function isPacketConfig(value: unknown): value is PacketConfig {
   return Boolean(
     record &&
       (record.transport === "TCP" || record.transport === "UDP") &&
-      typeof record.destinationPort === "string"
+      typeof record.destinationPort === "string" &&
+      (record.destinationService === "AVAILABLE" ||
+        record.destinationService === "TCP_PORT_CLOSED")
   );
 }
 
@@ -684,6 +699,13 @@ function buildTextReport(payload: {
   lines.push(`Enrutador eth0: ${payload.request.router.eth0.ip} / ${payload.request.router.eth0.mask}`);
   lines.push(`Enrutador eth1: ${payload.request.router.eth1.ip} / ${payload.request.router.eth1.mask}`);
   lines.push(`Paquete: ${payload.request.packet.transport} puerto ${payload.request.packet.destinationPort || "N/A"}`);
+  lines.push(
+    `Servicio destino: ${
+      payload.request.packet.destinationService === "TCP_PORT_CLOSED"
+        ? "Puerto TCP cerrado"
+        : "Disponible"
+    }`
+  );
   lines.push("");
 
   if (payload.apiError) {
@@ -699,6 +721,8 @@ function buildTextReport(payload: {
 
   lines.push(`Resultado: ${payload.result.resultLabel}`);
   lines.push(`Entregado: ${payload.result.delivered ? "Si" : "No"}`);
+  lines.push(`Automata de red: ${payload.result.networkAccepted ? "Aceptado" : "Rechazado"}`);
+  lines.push(`Automata de protocolo: ${payload.result.protocolAccepted ? "Aceptado" : "Rechazado"}`);
   lines.push(`Recorrido alcanzado: ${formatNetworkPath(payload.result.reachedPath)}`);
   lines.push(`Protocolo detectado: ${formatProtocolName(payload.result.detectedProtocol)}`);
   lines.push(`Motivo: ${payload.result.reason}`);

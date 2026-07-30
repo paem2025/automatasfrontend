@@ -379,6 +379,12 @@ body::before {
   line-height: 1.35;
 }
 
+.field-help {
+  color: #8faecc;
+  font-size: 0.76rem;
+  line-height: 1.35;
+}
+
 .router-fieldset {
   border: 1px solid rgba(132, 169, 210, 0.27);
   border-radius: 0.65rem;
@@ -561,6 +567,14 @@ body::before {
     0 8px 20px rgba(132, 28, 28, 0.24);
 }
 
+.scenario-button-protocol.is-selected {
+  border-color: #f4bd55;
+  background: rgba(184, 119, 20, 0.34);
+  box-shadow:
+    0 0 0 2px rgba(244, 189, 85, 0.17),
+    0 8px 20px rgba(112, 70, 10, 0.24);
+}
+
 .scenario-confirmation {
   border: 1px solid rgba(145, 181, 222, 0.3);
   border-radius: 999px;
@@ -578,6 +592,11 @@ body::before {
 .scenario-confirmation-failure {
   border-color: rgba(255, 133, 133, 0.5);
   background: rgba(211, 65, 65, 0.14);
+}
+
+.scenario-confirmation-protocolFailure {
+  border-color: rgba(244, 189, 85, 0.5);
+  background: rgba(184, 119, 20, 0.14);
 }
 
 @keyframes scenario-confirmation-in {

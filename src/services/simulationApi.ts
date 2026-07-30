@@ -64,11 +64,17 @@ export function normalizeSimulationResponse(
   if (delivered === null) {
     throw new Error("El servicio devolvio un estado de entrega invalido.");
   }
+  const networkAccepted = readBoolean(
+    record.networkAccepted ?? record.network_accepted
+  ) ?? delivered;
+  const protocolAccepted = readBoolean(
+    record.protocolAccepted ?? record.protocol_accepted
+  ) ?? delivered;
 
   const reachedPath =
     readStringArray(
       record.reachedPath ?? record.reached_path ?? record.pathReached ?? record.path_reached
-    ) ?? (delivered ? canonicalPath : ["PC1"]);
+    ) ?? (networkAccepted ? canonicalPath : ["PC1"]);
 
   const fullPath =
     readStringArray(record.fullPath ?? record.full_path ?? record.path ?? record.expectedPath) ??
@@ -88,18 +94,28 @@ export function normalizeSimulationResponse(
       ? "El paquete recorrio toda la topologia y alcanzo PC2."
       : "El servicio indico que el paquete no pudo ser entregado.");
 
-  const steps = readSteps(record.steps) ?? defaultSteps(request, delivered, reason);
+  const steps =
+    readSteps(record.steps) ??
+    defaultSteps(request, networkAccepted, protocolAccepted, reason);
 
   const networkAutomataTrace =
     readTransitions(record.networkAutomataTrace ?? record.network_automata_trace) ??
-    defaultNetworkTransitions(delivered);
+    defaultNetworkTransitions(networkAccepted);
 
   const protocolAutomataTrace =
     readTransitions(record.protocolAutomataTrace ?? record.protocol_automata_trace) ??
-    defaultProtocolTransitions(request.packet, detectedProtocol, delivered, reason);
+    defaultProtocolTransitions(
+      request.packet,
+      detectedProtocol,
+      networkAccepted,
+      protocolAccepted,
+      reason
+    );
 
   return {
     delivered,
+    networkAccepted,
+    protocolAccepted,
     resultLabel,
     reachedPath,
     fullPath,
@@ -287,9 +303,14 @@ function asRecord(value: unknown): Record<string, unknown> | null {
   return value as Record<string, unknown>;
 }
 
-function defaultSteps(request: SimulationRequest, delivered: boolean, reason: string): SimulationStep[] {
+function defaultSteps(
+  request: SimulationRequest,
+  networkAccepted: boolean,
+  protocolAccepted: boolean,
+  reason: string
+): SimulationStep[] {
   const protocol = detectApplicationProtocol(request.packet);
-  if (delivered) {
+  if (networkAccepted && protocolAccepted) {
     return [
       { description: "1. PC1 valida su direccion IP.", status: "ok" },
       { description: "2. PC1 valida la IP de destino.", status: "ok" },
@@ -301,6 +322,15 @@ function defaultSteps(request: SimulationRequest, delivered: boolean, reason: st
       { description: "8. El enrutador encuentra una ruta directamente conectada.", status: "ok" },
       { description: "9. PC2 recibe el paquete.", status: "ok" },
       { description: `10. Se detecta el protocolo ${formatProtocolName(protocol)}.`, status: "ok" }
+    ];
+  }
+
+  if (networkAccepted) {
+    return [
+      { description: "1. PC1 valida su direccion IP.", status: "ok" },
+      { description: "2. Se validan la red, la puerta de enlace y la ruta.", status: "ok" },
+      { description: "3. PC2 recibe el paquete.", status: "ok" },
+      { description: `4. Error de protocolo: ${reason}`, status: "error" }
     ];
   }
 
@@ -348,27 +378,32 @@ function defaultNetworkTransitions(delivered: boolean): AutomataTransition[] {
 function defaultProtocolTransitions(
   packet: PacketConfig,
   detectedProtocol: string,
-  delivered: boolean,
+  networkAccepted: boolean,
+  protocolAccepted: boolean,
   reason?: string
 ): AutomataTransition[] {
   const failureReason = reason?.toLowerCase() ?? "";
   const normalizedProtocol = normalizeProtocolState(detectedProtocol);
 
-  if (!delivered && isPrecheckFailure(failureReason)) {
+  if (!networkAccepted && isPrecheckFailure(failureReason)) {
     return [{ from: "p0", symbol: "PRECHECK_FAILED", to: "pProtocolError", status: "error" }];
   }
 
-  const transitions = buildArpPhase(delivered, failureReason);
+  const transitions = buildArpPhase(networkAccepted, failureReason);
   const lastState = transitions[transitions.length - 1]?.to ?? "p0";
   if (lastState === "pArpError") {
     return transitions;
   }
 
   if (packet.transport === "TCP") {
-    return transitions.concat(buildTcpPhase(lastState, normalizedProtocol, delivered));
+    return transitions.concat(
+      buildTcpPhase(lastState, normalizedProtocol, protocolAccepted, packet.destinationService)
+    );
   }
 
-  return transitions.concat(buildUdpPhase(lastState, detectedProtocol, normalizedProtocol, delivered));
+  return transitions.concat(
+    buildUdpPhase(lastState, detectedProtocol, normalizedProtocol, protocolAccepted)
+  );
 }
 
 function detectApplicationProtocol(packet: PacketConfig): string {
@@ -453,8 +488,38 @@ async function mockSimulation(request: SimulationRequest): Promise<SimulationRes
   }
 
   const protocol = detectApplicationProtocol(request.packet);
+  if (
+    request.packet.transport === "TCP" &&
+    request.packet.destinationService === "TCP_PORT_CLOSED"
+  ) {
+    const reason = `PC2 fue alcanzado correctamente, pero rechazo la conexion con TCP RST porque no hay un servicio escuchando en el puerto ${request.packet.destinationPort}.`;
+    return {
+      delivered: false,
+      networkAccepted: true,
+      protocolAccepted: false,
+      resultLabel: "Red alcanzada; puerto TCP cerrado",
+      reachedPath: canonicalPath,
+      fullPath: canonicalPath,
+      detectedProtocol: protocol,
+      reason,
+      steps: defaultSteps(request, true, false, reason),
+      networkAutomata: defaultNetworkAutomataDefinition,
+      networkAutomataTrace: defaultNetworkTransitions(true),
+      protocolAutomata: buildDefaultProtocolAutomataDefinition(request.packet, protocol, false),
+      protocolAutomataTrace: defaultProtocolTransitions(
+        request.packet,
+        protocol,
+        true,
+        false,
+        reason
+      )
+    };
+  }
+
   return {
     delivered: true,
+    networkAccepted: true,
+    protocolAccepted: true,
     resultLabel: "Paquete entregado correctamente",
     reachedPath: canonicalPath,
     fullPath: canonicalPath,
@@ -462,11 +527,11 @@ async function mockSimulation(request: SimulationRequest): Promise<SimulationRes
     reason: `Transporte ${request.packet.transport} con puerto ${request.packet.destinationPort} se infiere como ${formatProtocolName(
       protocol
     )} mediante puertos convencionales con fines didacticos.`,
-    steps: defaultSteps(request, true, ""),
+    steps: defaultSteps(request, true, true, ""),
     networkAutomata: defaultNetworkAutomataDefinition,
     networkAutomataTrace: defaultNetworkTransitions(true),
     protocolAutomata: buildDefaultProtocolAutomataDefinition(request.packet, protocol, true),
-    protocolAutomataTrace: defaultProtocolTransitions(request.packet, protocol, true)
+    protocolAutomataTrace: defaultProtocolTransitions(request.packet, protocol, true, true)
   };
 }
 
@@ -478,16 +543,24 @@ function droppedMockResponse(
   const protocol = detectApplicationProtocol(request.packet);
   return {
     delivered: false,
+    networkAccepted: false,
+    protocolAccepted: false,
     resultLabel: "Paquete descartado",
     reachedPath,
     fullPath: canonicalPath,
     detectedProtocol: protocol,
     reason,
-    steps: defaultSteps(request, false, reason),
+    steps: defaultSteps(request, false, false, reason),
     networkAutomata: defaultNetworkAutomataDefinition,
     networkAutomataTrace: defaultNetworkTransitions(false),
     protocolAutomata: buildDefaultProtocolAutomataDefinition(request.packet, protocol, false),
-    protocolAutomataTrace: defaultProtocolTransitions(request.packet, protocol, false, reason)
+    protocolAutomataTrace: defaultProtocolTransitions(
+      request.packet,
+      protocol,
+      false,
+      false,
+      reason
+    )
   };
 }
 
@@ -561,8 +634,17 @@ const defaultNetworkAutomataDefinition: AutomataDefinition = {
   sinkState: "qError"
 };
 
-function buildDefaultProtocolAutomataDefinition(packet: PacketConfig, detectedProtocol: string, delivered: boolean): AutomataDefinition {
-  const transitions = defaultProtocolTransitions(packet, detectedProtocol, delivered);
+function buildDefaultProtocolAutomataDefinition(
+  packet: PacketConfig,
+  detectedProtocol: string,
+  protocolAccepted: boolean
+): AutomataDefinition {
+  const transitions = defaultProtocolTransitions(
+    packet,
+    detectedProtocol,
+    protocolAccepted,
+    protocolAccepted
+  );
   const states: string[] = [];
   const alphabet: string[] = [];
 
@@ -578,7 +660,7 @@ function buildDefaultProtocolAutomataDefinition(packet: PacketConfig, detectedPr
     states: [...states, "pSink"],
     alphabet,
     initialState: transitions[0]?.from ?? "p0",
-    finalStates: delivered ? [transitions[transitions.length - 1]?.to ?? "pProtocolError"] : [],
+    finalStates: protocolAccepted ? [transitions[transitions.length - 1]?.to ?? "pProtocolError"] : [],
     transitions: completeDefinitionTransitions(
       [...states, "pSink"],
       alphabet,
@@ -618,16 +700,17 @@ function buildArpPhase(delivered: boolean, failureReason: string): AutomataTrans
 function buildTcpPhase(
   startState: string,
   normalizedProtocol: string,
-  delivered: boolean
+  protocolAccepted: boolean,
+  destinationService: PacketConfig["destinationService"]
 ): AutomataTransition[] {
   const handshake: AutomataTransition[] = [
     { from: startState, symbol: "TCP_SYN", to: "pTcpSynSent", status: "ok" }
   ];
 
-  if (!delivered) {
+  if (!protocolAccepted) {
     handshake.push({
       from: "pTcpSynSent",
-      symbol: "TCP_TIMEOUT",
+      symbol: destinationService === "TCP_PORT_CLOSED" ? "TCP_RST" : "TCP_TIMEOUT",
       to: "pTcpError",
       status: "error"
     });

@@ -151,7 +151,7 @@ export function buildDiagnosis(apiError: string | null, result: SimulationRespon
     };
   }
 
-  if (result.delivered) {
+  if (result.networkAccepted && result.protocolAccepted) {
     return {
       failedStep: null,
       failedNetworkTransition: null,
@@ -183,7 +183,9 @@ export function buildDiagnosis(apiError: string | null, result: SimulationRespon
     recommendations,
     stopExplanation: buildStopExplanation(result, failedTransition, stopPoint),
     stopPoint,
-    summary: "El paquete fue descartado porque una condicion del automata llevo a un estado de rechazo.",
+    summary: failedNetworkTransition
+      ? "La configuracion de red fue rechazada y el protocolo no pudo completar su recorrido."
+      : "La red alcanzo correctamente a PC2, pero el intercambio de protocolo fue rechazado.",
     title: result.resultLabel,
     values: buildRelevantValues(request)
   };
@@ -247,6 +249,7 @@ function explainTransition(transition: AutomataTransition): string {
     PRECHECK_FAILED: "La simulacion detecto un problema antes de procesar el protocolo.",
     ARP_TIMEOUT_GATEWAY: "PC1 no pudo resolver la direccion de la puerta de enlace mediante ARP.",
     TCP_TIMEOUT: "No se completo la conexion TCP.",
+    TCP_RST: "PC2 fue alcanzado, pero rechazo la conexion porque no hay un servicio escuchando en ese puerto TCP.",
     DNS_TIMEOUT: "No llego una respuesta DNS.",
     DHCP_TIMEOUT: "No se completo el intercambio DHCP."
   };
@@ -261,6 +264,14 @@ function buildRecommendations(
 ): string[] {
   const normalizedReason = reason.toLowerCase();
   const symbol = failedTransition?.symbol ?? "";
+
+  if (symbol === "TCP_RST") {
+    return [
+      `Iniciar o habilitar en PC2 el servicio que deberia escuchar el puerto ${request.packet.destinationPort}.`,
+      "Confirmar que la aplicacion este vinculada a la interfaz de red correcta.",
+      "Verificar reglas locales de seguridad si el servicio esta iniciado pero el puerto continua rechazando conexiones."
+    ];
+  }
 
   if (
     normalizedReason.includes("gateway") ||
@@ -329,6 +340,10 @@ function buildRelevantValues(request: SimulationRequest) {
     { label: "PC2", value: `${request.pc2.ip} / ${request.pc2.mask}` },
     { label: "Puerta de enlace PC2", value: request.pc2.gateway },
     { label: "Enrutador eth1", value: `${request.router.eth1.ip} / ${request.router.eth1.mask}` },
-    { label: "Paquete", value: `${request.packet.transport} puerto ${request.packet.destinationPort || "-"}` }
+    { label: "Paquete", value: `${request.packet.transport} puerto ${request.packet.destinationPort || "-"}` },
+    {
+      label: "Servicio destino",
+      value: request.packet.destinationService === "TCP_PORT_CLOSED" ? "Puerto TCP cerrado" : "Disponible"
+    }
   ];
 }

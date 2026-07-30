@@ -18,6 +18,8 @@ export default function ResultadoSimulacion({
   onOpenNetworkAutomata,
   onOpenProtocolAutomata
 }: ResultadoSimulacionProps) {
+  const simulationAccepted = Boolean(result?.networkAccepted && result?.protocolAccepted);
+
   return (
     <section className="panel">
       <header className="panel-header">
@@ -45,22 +47,28 @@ export default function ResultadoSimulacion({
 
       {!isLoading && !apiError && result && (
         <div className="result-content">
-          <div className={`result-box ${result.delivered ? "result-ok" : "result-error"}`}>
+          <div className={`result-box ${simulationAccepted ? "result-ok" : "result-error"}`}>
             <p className="result-title">
               Resultado: <strong>{result.resultLabel}</strong>
             </p>
             <p>
               Recorrido: <strong>{formatNetworkPath(result.reachedPath)}</strong>
-              {!result.delivered && " -> X"}
+              {!result.networkAccepted && " -> X"}
             </p>
             <p>
               Protocolo detectado: <strong>{formatProtocolName(result.detectedProtocol)}</strong>
+            </p>
+            <p>
+              Automata de red: <strong>{result.networkAccepted ? "Aceptado" : "Rechazado"}</strong>
+              {" · "}
+              Automata de protocolo:{" "}
+              <strong>{result.protocolAccepted ? "Aceptado" : "Rechazado"}</strong>
             </p>
             <p>Motivo: {result.reason}</p>
           </div>
 
           <div className="result-action-grid">
-            {!result.delivered && (
+            {!simulationAccepted && (
               <article className="result-action-card result-action-error">
                 <div>
                   <p className="result-action-kicker">Diagnostico</p>

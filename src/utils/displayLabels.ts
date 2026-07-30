@@ -79,6 +79,7 @@ const TRANSITION_LABELS: Record<string, string> = {
   TCP_SYN_ACK: "Respuesta TCP",
   TCP_ACK: "Confirmacion TCP",
   TCP_TIMEOUT: "Tiempo de espera TCP",
+  TCP_RST: "Puerto TCP rechazado",
   TCP_FIN: "Cierre TCP",
   TCP_FIN_ACK: "Confirmacion de cierre TCP",
   UDP_DATAGRAM_OUT: "Datagrama UDP enviado",

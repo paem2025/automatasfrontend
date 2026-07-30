@@ -1,4 +1,4 @@
-import { PacketConfig, TransportProtocol } from "../types/simulation";
+import { DestinationServiceState, PacketConfig, TransportProtocol } from "../types/simulation";
 
 interface PortOption {
   value: string;
@@ -41,7 +41,8 @@ export default function FormularioPaquete({ config, onChange, errors }: Formular
   const updateTransport = (transport: TransportProtocol) => {
     onChange({
       transport,
-      destinationPort: getPortForTransport(transport, config.destinationPort)
+      destinationPort: getPortForTransport(transport, config.destinationPort),
+      destinationService: "AVAILABLE"
     });
   };
 
@@ -49,6 +50,13 @@ export default function FormularioPaquete({ config, onChange, errors }: Formular
     onChange({
       ...config,
       destinationPort
+    });
+  };
+
+  const updateDestinationService = (destinationService: DestinationServiceState) => {
+    onChange({
+      ...config,
+      destinationService
     });
   };
 
@@ -94,6 +102,23 @@ export default function FormularioPaquete({ config, onChange, errors }: Formular
           </span>
         )}
       </label>
+      {config.transport === "TCP" && (
+        <label>
+          Estado del servicio destino
+          <select
+            value={config.destinationService}
+            onChange={(event) =>
+              updateDestinationService(event.target.value as DestinationServiceState)
+            }
+          >
+            <option value="AVAILABLE">Disponible / puerto abierto</option>
+            <option value="TCP_PORT_CLOSED">Puerto TCP cerrado (responde RST)</option>
+          </select>
+          <span className="field-help">
+            Permite comprobar una falla de protocolo aunque PC2 sea alcanzable.
+          </span>
+        </label>
+      )}
     </section>
   );
 }
