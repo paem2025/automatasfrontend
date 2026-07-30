@@ -1,5 +1,10 @@
+import { useEffect, useRef } from "react";
 import { PlaybackFrame } from "../data/cuadrosReproduccion";
-import { formatDeviceName, formatTransitionSymbol } from "../utils/displayLabels";
+import {
+  formatAutomataState,
+  formatDeviceName,
+  formatTransitionSymbol
+} from "../utils/displayLabels";
 
 interface ReproduccionTransicionesProps {
   frames: PlaybackFrame[];
@@ -24,6 +29,9 @@ export default function ReproduccionTransiciones({
 }: ReproduccionTransicionesProps) {
   const currentFrame = frames[currentIndex] ?? null;
   const progress = frames.length > 1 ? (currentIndex / (frames.length - 1)) * 100 : 0;
+  const indexedFrames = frames.map((frame, index) => ({ frame, index }));
+  const networkFrames = indexedFrames.filter(({ frame }) => frame.kind === "network");
+  const protocolFrames = indexedFrames.filter(({ frame }) => frame.kind === "protocol");
 
   return (
     <section className="panel panel-wide transition-panel">
@@ -78,26 +86,150 @@ export default function ReproduccionTransiciones({
             </div>
           )}
 
-          <div className="transition-stream">
-            {frames.map((frame, index) => {
-              const stateClass =
-                index === currentIndex ? "stream-current" : index < currentIndex ? "stream-done" : "stream-pending";
-
-              return (
-                <button
-                  key={frame.id}
-                  type="button"
-                  className={`stream-item ${stateClass}`}
-                  onClick={index === currentIndex ? undefined : () => onJumpTo(index)}
-                >
-                  <span>{frame.kind === "network" ? "Red" : "Protocolo"}</span>
-                  <code>{formatTransitionSymbol(frame.transition.symbol)}</code>
-                </button>
-              );
-            })}
+          <div className="playback-automata">
+            <AutomataPlaybackLane
+              title="Automata de red"
+              kind="network"
+              frames={networkFrames}
+              currentIndex={currentIndex}
+              onJumpTo={onJumpTo}
+            />
+            <AutomataPlaybackLane
+              title="Automata de protocolo"
+              kind="protocol"
+              frames={protocolFrames}
+              currentIndex={currentIndex}
+              onJumpTo={onJumpTo}
+            />
           </div>
         </>
       )}
+    </section>
+  );
+}
+
+interface IndexedPlaybackFrame {
+  frame: PlaybackFrame;
+  index: number;
+}
+
+interface AutomataPlaybackLaneProps {
+  title: string;
+  kind: PlaybackFrame["kind"];
+  frames: IndexedPlaybackFrame[];
+  currentIndex: number;
+  onJumpTo: (index: number) => void;
+}
+
+function AutomataPlaybackLane({
+  title,
+  kind,
+  frames,
+  currentIndex,
+  onJumpTo
+}: AutomataPlaybackLaneProps) {
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!frames.some(({ index }) => index === currentIndex)) {
+      return;
+    }
+
+    const currentState = scrollRef.current?.querySelector<HTMLElement>(
+      `[data-playback-index="${currentIndex}"]`
+    );
+    currentState?.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest",
+      inline: "center"
+    });
+  }, [currentIndex, frames]);
+
+  if (frames.length === 0) {
+    return null;
+  }
+
+  const firstIndex = frames[0].index;
+  const initialState = frames[0].frame.transition.from;
+  const laneStarted = currentIndex >= firstIndex;
+
+  return (
+    <section className={`playback-lane playback-lane-${kind}`}>
+      <header className="playback-lane-header">
+        <span className="playback-lane-dot" aria-hidden="true" />
+        <h3>{title}</h3>
+        <span>{frames.length} transiciones</span>
+      </header>
+
+      <div className="playback-lane-scroll" ref={scrollRef}>
+        <div className="playback-lane-track">
+          <button
+            type="button"
+            className={`playback-state playback-state-initial ${
+              laneStarted ? "playback-state-done" : "playback-state-pending"
+            }`}
+            onClick={() => onJumpTo(firstIndex)}
+            aria-label={`Ir al estado inicial ${formatAutomataState(initialState)}`}
+          >
+            <span>{formatAutomataState(initialState)}</span>
+            <small>Inicial</small>
+          </button>
+
+          {frames.map(({ frame, index }, laneIndex) => {
+            const isCurrent = index === currentIndex;
+            const isDone = index < currentIndex;
+            const isError = frame.transition.status === "error";
+            const isAccepted =
+              laneIndex === frames.length - 1 && frame.transition.status === "ok";
+            const progressClass = isCurrent
+              ? "playback-current"
+              : isDone
+                ? "playback-done"
+                : "playback-pending";
+
+            return (
+              <div
+                className={`playback-transition-unit ${progressClass} ${
+                  isError ? "playback-transition-error" : ""
+                }`}
+                key={frame.id}
+              >
+                <button
+                  type="button"
+                  className="playback-arrow"
+                  onClick={() => onJumpTo(index)}
+                  aria-label={`Ir a la transicion ${formatTransitionSymbol(frame.transition.symbol)}`}
+                >
+                  <span className="playback-arrow-label">
+                    {formatTransitionSymbol(frame.transition.symbol)}
+                  </span>
+                  <span className="playback-arrow-line" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  className={`playback-state ${
+                    isCurrent
+                      ? "playback-state-current"
+                      : isDone
+                        ? "playback-state-done"
+                        : "playback-state-pending"
+                  } ${isError ? "playback-state-error" : ""} ${
+                    isAccepted ? "playback-state-accepted" : ""
+                  }`}
+                  onClick={() => onJumpTo(index)}
+                  aria-current={isCurrent ? "step" : undefined}
+                  data-playback-index={index}
+                >
+                  <span>{formatAutomataState(frame.transition.to)}</span>
+                  {isError && <small>Rechazo</small>}
+                  {isAccepted && <small>Aceptacion</small>}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </section>
   );
 }
