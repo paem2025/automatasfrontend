@@ -1,5 +1,6 @@
 import { useId, useMemo } from "react";
 import { AutomataDefinition, AutomataTransition, AutomataTransitionStatus } from "../types/simulation";
+import { inferObservedAcceptingStates } from "../utils/automataAcceptance";
 import { formatAutomataState, formatTransitionSymbol } from "../utils/displayLabels";
 
 interface GrafoAutomataProps {
@@ -98,10 +99,10 @@ export default function GrafoAutomata({
       )}
 
       <div className="automata-formal-row" aria-label="Definicion formal del automata">
-        <span>Q = {formatSet(graph.stateIds, formatAutomataState)}</span>
-        <span>Sigma = {formatSet(graph.alphabet, formatTransitionSymbol)}</span>
-        <span>Inicial = {formatAutomataState(graph.startState)}</span>
-        <span>Final = {formatSet(graph.finalStates, formatAutomataState)}</span>
+        <span>E = {formatSet(graph.stateIds, formatAutomataState)}</span>
+        <span>Σ = {formatSet(graph.alphabet, formatTransitionSymbol)}</span>
+        <span>e₀ = {formatAutomataState(graph.startState)}</span>
+        <span>F (aceptación) = {formatSet(graph.finalStates, formatAutomataState)}</span>
       </div>
 
       <div className="automata-graph-stage">
@@ -163,7 +164,7 @@ export default function GrafoAutomata({
         <span className="automata-legend-ok">Transicion valida</span>
         <span className="automata-legend-error">Transicion de rechazo</span>
         <span className="automata-legend-neutral">No usada en este recorrido</span>
-        <span className="automata-legend-final">Estado final</span>
+        <span className="automata-legend-final">Estado de aceptación</span>
       </div>
     </section>
   );
@@ -276,7 +277,7 @@ function AutomataState({
       )}
       {isFinal && (
         <text className="automata-state-note" x={node.x} y={node.y + NODE_RADIUS + 22}>
-          final
+          aceptación
         </text>
       )}
     </g>
@@ -337,7 +338,7 @@ function buildGraph(
 
   return {
     alphabet,
-    finalStates: automata?.finalStates ?? [transitions[transitions.length - 1]?.to ?? stateIds[stateIds.length - 1]],
+    finalStates: automata?.finalStates ?? inferObservedAcceptingStates(transitions),
     nodeMap: new Map(nodes.map((node) => [node.id, node])),
     nodes,
     startNode: nodes.find((node) => node.id === startState) ?? nodes[0],

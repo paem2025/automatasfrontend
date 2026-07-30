@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SimulationRequest } from "../types/simulation";
+import { inferObservedAcceptingStates } from "../utils/automataAcceptance";
 import { normalizeSimulationResponse } from "./simulationApi";
 
 const request: SimulationRequest = {
@@ -46,6 +47,16 @@ describe("normalizeSimulationResponse", () => {
 
     expect(response.networkAccepted).toBe(true);
     expect(response.protocolAccepted).toBe(false);
+    expect(
+      inferObservedAcceptingStates([
+        { from: "pSyn", symbol: "TCP_TIMEOUT", to: "pTcpError", status: "error" }
+      ])
+    ).toEqual([]);
+    expect(
+      inferObservedAcceptingStates([
+        { from: "pEstablished", symbol: "TCP_CLOSE", to: "pTcpClosed", status: "ok" }
+      ])
+    ).toEqual(["pTcpClosed"]);
     expect(response.reachedPath).toEqual([
       "PC1",
       "Switch1",

@@ -743,7 +743,7 @@ function buildTextReport(payload: {
   lines.push(`Automata de red: ${payload.result.networkAccepted ? "Aceptado" : "Rechazado"}`);
   lines.push(`Automata de protocolo: ${payload.result.protocolAccepted ? "Aceptado" : "Rechazado"}`);
   lines.push(`Recorrido alcanzado: ${formatNetworkPath(payload.result.reachedPath)}`);
-  lines.push(`Protocolo detectado: ${formatProtocolName(payload.result.detectedProtocol)}`);
+  lines.push(`Servicio inferido por puerto: ${formatProtocolName(payload.result.detectedProtocol)}`);
   lines.push(`Motivo: ${payload.result.reason}`);
   lines.push("");
   lines.push("Pasos:");

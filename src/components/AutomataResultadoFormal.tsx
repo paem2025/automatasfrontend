@@ -1,4 +1,5 @@
 import { AutomataDefinition, AutomataTransition } from "../types/simulation";
+import { inferObservedAcceptingStates } from "../utils/automataAcceptance";
 import { formatAutomataState } from "../utils/displayLabels";
 
 interface AutomataResultadoFormalProps {
@@ -169,7 +170,7 @@ function buildObservedModel(transitions: AutomataTransition[]) {
     alphabet,
     deltaLines: transitions,
     deterministic: isDeterministic(transitions),
-    finalStates: lastTransition ? [lastTransition.to] : [],
+    finalStates: inferObservedAcceptingStates(transitions),
     isComplete: false,
     lastState: lastTransition?.to ?? states[states.length - 1] ?? "-",
     startState: transitions[0]?.from ?? states[0] ?? "-",

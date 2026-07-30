@@ -56,7 +56,7 @@ export default function ResultadoSimulacion({
               {!result.networkAccepted && " -> X"}
             </p>
             <p>
-              Protocolo detectado: <strong>{formatProtocolName(result.detectedProtocol)}</strong>
+              Servicio inferido por puerto: <strong>{formatProtocolName(result.detectedProtocol)}</strong>
             </p>
             <p>
               Automata de red: <strong>{result.networkAccepted ? "Aceptado" : "Rechazado"}</strong>
@@ -64,6 +64,11 @@ export default function ResultadoSimulacion({
               Automata de protocolo:{" "}
               <strong>{result.protocolAccepted ? "Aceptado" : "Rechazado"}</strong>
             </p>
+            {!result.protocolAccepted && (
+              <p className="result-note">
+                El servicio se identifica por el puerto configurado, pero su intercambio no llegó a completarse.
+              </p>
+            )}
             <p>Motivo: {result.reason}</p>
           </div>
 
