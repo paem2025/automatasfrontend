@@ -322,6 +322,7 @@ body::before {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: 0.8rem;
+  min-width: 0;
 }
 
 .config-card {
@@ -331,6 +332,7 @@ body::before {
   padding: 0.8rem;
   display: grid;
   gap: 0.56rem;
+  min-width: 0;
 }
 
 .config-card h3 {
@@ -347,6 +349,10 @@ body::before {
 
 .config-card input,
 .config-card select {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
   border: 1px solid rgba(145, 181, 222, 0.42);
   border-radius: 0.55rem;
   background: rgba(5, 17, 28, 0.88);
@@ -392,6 +398,7 @@ body::before {
   margin: 0;
   display: grid;
   gap: 0.5rem;
+  min-width: 0;
 }
 
 .router-fieldset legend {
@@ -613,6 +620,7 @@ body::before {
 
 .config-popup-form {
   display: grid;
+  min-width: 0;
 }
 
 .validation-summary {
