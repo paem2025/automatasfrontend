@@ -15,7 +15,7 @@ paquetes y explicar el recorrido mediante automatas finitos.
 - TypeScript
 - Vite
 - Axios
-- CSS en `src/styles.css`
+- CSS en `src/estilos.css`
 - LocalStorage para conservar configuracion
 
 ## Puertos
@@ -97,7 +97,7 @@ Ese modo sirve para mostrar la interfaz sin servicio HTTP real.
 
 ```text
 src/
-  components/
+  componentes/
     PaginaSimulador.tsx
     DiagramaRed.tsx
     ResultadoSimulacion.tsx
@@ -107,17 +107,23 @@ src/
     ReproduccionTransiciones.tsx
     LineaTiempoPasos.tsx
     ModalEmergente.tsx
-  data/
+  datos/
     configuracionPredeterminada.ts
     cuadrosReproduccion.ts
-  services/
-    simulationApi.ts
-  types/
-    simulation.ts
-  utils/
-    displayLabels.ts
-    validateSimulationInput.ts
-  styles.css
+  recursos/
+    dispositivos/
+  servicios/
+    apiSimulacion.ts
+  tipos/
+    simulacion.ts
+    validacionFormulario.ts
+  utilidades/
+    aceptacionAutomata.ts
+    etiquetasVisuales.ts
+    validarEntradaSimulacion.ts
+  Aplicacion.tsx
+  principal.tsx
+  estilos.css
 ```
 
 ## Flujo de uso
@@ -134,13 +140,12 @@ src/
    - pasos explicados
    - automata de red
    - automata de protocolo
-   - tabla delta
    - vista formal
    - transiciones hacia rechazo
 
 ## Conexion con backend
 
-El archivo `src/services/simulationApi.ts` centraliza la comunicacion HTTP.
+El archivo `src/servicios/apiSimulacion.ts` centraliza la comunicacion HTTP.
 
 Endpoint usado:
 
