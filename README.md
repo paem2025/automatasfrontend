@@ -207,7 +207,7 @@ El unico estado perteneciente a `F` es el estado de entrega.
 Explica el comportamiento del protocolo detectado:
 
 - TCP / HTTP / HTTPS / FTP / SSH, etc.
-- UDP / DNS / DHCP / TFTP / NTP.
+- UDP / DNS y tratamiento generico para otros puertos.
 
 La aplicacion infiere los protocolos de aplicacion a partir de los puertos
 convencionales. Esta regla es didactica y no inspecciona el contenido real del paquete.

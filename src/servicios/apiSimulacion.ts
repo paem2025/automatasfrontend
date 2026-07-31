@@ -416,8 +416,7 @@ function detectarProtocoloAplicacion(packet: ConfiguracionPaquete): string {
   };
 
   const udpMap: Record<number, string> = {
-    53: "DNS",
-    67: "DHCP"
+    53: "DNS"
   };
 
   if (packet.transport === "TCP" && tcpMap[port]) {
@@ -498,10 +497,6 @@ async function simularLocalmente(request: SolicitudSimulacion): Promise<Respuest
     );
   }
 
-  if (request.packet.transport === "UDP" && destinationPort === 67) {
-    return simularDhcpLocalmente(request);
-  }
-
   const protocol = detectarProtocoloAplicacion(request.packet);
   if (
     request.packet.transport === "TCP" &&
@@ -547,41 +542,6 @@ async function simularLocalmente(request: SolicitudSimulacion): Promise<Respuest
     networkAutomataTrace: crearTransicionesRedPredeterminadas(true),
     protocolAutomata: crearDefinicionAutomataProtocoloPredeterminada(request.packet, protocol, true),
     protocolAutomataTrace: crearTransicionesProtocoloPredeterminadas(request.packet, protocol, true, true)
-  };
-}
-
-function simularDhcpLocalmente(request: SolicitudSimulacion): RespuestaSimulacion {
-  const protocolAccepted = request.packet.destinationService !== "DHCP_NO_RESPONSE";
-  const reason = protocolAccepted
-    ? `PC1 obtuvo ${request.pc1.ip}/${request.pc1.mask} y gateway ${request.pc1.gateway} mediante DHCP Relay.`
-    : "Router1 entrego DHCPDISCOVER al servidor, pero no se recibio DHCPOFFER antes del tiempo limite.";
-
-  return {
-    delivered: protocolAccepted,
-    networkAccepted: true,
-    protocolAccepted,
-    resultLabel: protocolAccepted
-      ? "Configuracion DHCP asignada correctamente"
-      : "Relay operativo; servidor DHCP sin respuesta",
-    reachedPath: recorridoCanonico,
-    fullPath: recorridoCanonico,
-    detectedProtocol: "DHCP",
-    reason,
-    steps: [
-      { description: "1. PC1 comienza como cliente DHCP sin una IP activa.", status: "ok" },
-      { description: "2. Switch1 difunde DHCPDISCOVER en la LAN de PC1.", status: "ok" },
-      { description: "3. Router1 actua como DHCP Relay hacia PC2.", status: "ok" },
-      {
-        description: protocolAccepted
-          ? "4. PC2 responde y PC1 aplica la configuracion entregada mediante DHCPACK."
-          : "4. El cliente agota el tiempo de espera sin recibir DHCPOFFER.",
-        status: protocolAccepted ? "ok" : "error"
-      }
-    ],
-    networkAutomata: definicionAutomataRedDhcpPredeterminada,
-    networkAutomataTrace: recorridoRedDhcpPredeterminado,
-    protocolAutomata: definicionAutomataProtocoloDhcpPredeterminada,
-    protocolAutomataTrace: crearRecorridoProtocoloDhcpPredeterminado(protocolAccepted)
   };
 }
 
@@ -713,129 +673,6 @@ const definicionAutomataRedPredeterminada: DefinicionAutomata = {
   ),
   sinkState: "qError"
 };
-
-const estadosRedDhcpPredeterminados = [
-  "d0",
-  "dClientReady",
-  "dBroadcast",
-  "dRelay",
-  "dServer",
-  "dFinal",
-  "dError"
-];
-const alfabetoRedDhcpPredeterminado = [
-  "DHCP_CONFIG_OK",
-  "DHCP_CONFIG_INVALIDA",
-  "DHCP_BROADCAST_LAN1",
-  "DHCP_RELAY_A_SERVIDOR",
-  "DHCP_SERVIDOR_ALCANZADO",
-  "DHCP_RUTA_RELAY_OK"
-];
-const transicionesExplicitasRedDhcpPredeterminadas = [
-  { from: "d0", symbol: "DHCP_CONFIG_OK", to: "dClientReady" },
-  { from: "d0", symbol: "DHCP_CONFIG_INVALIDA", to: "dError" },
-  { from: "dClientReady", symbol: "DHCP_BROADCAST_LAN1", to: "dBroadcast" },
-  { from: "dBroadcast", symbol: "DHCP_RELAY_A_SERVIDOR", to: "dRelay" },
-  { from: "dRelay", symbol: "DHCP_SERVIDOR_ALCANZADO", to: "dServer" },
-  { from: "dServer", symbol: "DHCP_RUTA_RELAY_OK", to: "dFinal" }
-];
-const recorridoRedDhcpPredeterminado: TransicionAutomata[] = transicionesExplicitasRedDhcpPredeterminadas
-  .filter((transition) => transition.symbol !== "DHCP_CONFIG_INVALIDA")
-  .map((transition) => ({ ...transition, status: "ok" }));
-const definicionAutomataRedDhcpPredeterminada: DefinicionAutomata = {
-  id: "network-dhcp-relay-af",
-  name: "AF de red para DHCP Relay",
-  states: estadosRedDhcpPredeterminados,
-  alphabet: alfabetoRedDhcpPredeterminado,
-  initialState: "d0",
-  finalStates: ["dFinal"],
-  transitions: completarTransicionesDefinicion(
-    estadosRedDhcpPredeterminados,
-    alfabetoRedDhcpPredeterminado,
-    transicionesExplicitasRedDhcpPredeterminadas,
-    "dError"
-  ),
-  sinkState: "dError"
-};
-
-const estadosProtocoloDhcpPredeterminados = [
-  "p0",
-  "pDhcpReady",
-  "pDhcpDiscoverSent",
-  "pDhcpRelayed",
-  "pDhcpOfferReceived",
-  "pDhcpRequestSent",
-  "pDhcpRequestRelayed",
-  "pDhcpAckReceived",
-  "pDhcpBound",
-  "pDhcpError",
-  "pProtocolError",
-  "pSink"
-];
-const alfabetoProtocoloDhcpPredeterminado = [
-  "PRECHECK_FAILED",
-  "DHCP_CLIENT_START",
-  "DHCP_DISCOVER_BROADCAST",
-  "DHCP_RELAY_FORWARD",
-  "DHCP_OFFER_RELAYED",
-  "DHCP_TIMEOUT",
-  "DHCP_REQUEST_BROADCAST",
-  "DHCP_RELAY_REQUEST",
-  "DHCP_ACK_RELAYED",
-  "DHCP_CONFIG_APPLIED"
-];
-const transicionesExplicitasProtocoloDhcpPredeterminadas = [
-  { from: "p0", symbol: "PRECHECK_FAILED", to: "pProtocolError" },
-  { from: "p0", symbol: "DHCP_CLIENT_START", to: "pDhcpReady" },
-  { from: "pDhcpReady", symbol: "DHCP_DISCOVER_BROADCAST", to: "pDhcpDiscoverSent" },
-  { from: "pDhcpDiscoverSent", symbol: "DHCP_RELAY_FORWARD", to: "pDhcpRelayed" },
-  { from: "pDhcpRelayed", symbol: "DHCP_OFFER_RELAYED", to: "pDhcpOfferReceived" },
-  { from: "pDhcpRelayed", symbol: "DHCP_TIMEOUT", to: "pDhcpError" },
-  { from: "pDhcpOfferReceived", symbol: "DHCP_REQUEST_BROADCAST", to: "pDhcpRequestSent" },
-  { from: "pDhcpRequestSent", symbol: "DHCP_RELAY_REQUEST", to: "pDhcpRequestRelayed" },
-  { from: "pDhcpRequestRelayed", symbol: "DHCP_ACK_RELAYED", to: "pDhcpAckReceived" },
-  { from: "pDhcpAckReceived", symbol: "DHCP_CONFIG_APPLIED", to: "pDhcpBound" }
-];
-const definicionAutomataProtocoloDhcpPredeterminada: DefinicionAutomata = {
-  id: "protocol-dhcp-relay-af",
-  name: "AF de protocolo DHCP con Relay",
-  states: estadosProtocoloDhcpPredeterminados,
-  alphabet: alfabetoProtocoloDhcpPredeterminado,
-  initialState: "p0",
-  finalStates: ["pDhcpBound"],
-  transitions: completarTransicionesDefinicion(
-    estadosProtocoloDhcpPredeterminados,
-    alfabetoProtocoloDhcpPredeterminado,
-    transicionesExplicitasProtocoloDhcpPredeterminadas,
-    "pSink"
-  ),
-  sinkState: "pSink"
-};
-
-function crearRecorridoProtocoloDhcpPredeterminado(accepted: boolean): TransicionAutomata[] {
-  const start: TransicionAutomata[] = [
-    { from: "p0", symbol: "DHCP_CLIENT_START", to: "pDhcpReady", status: "ok" },
-    { from: "pDhcpReady", symbol: "DHCP_DISCOVER_BROADCAST", to: "pDhcpDiscoverSent", status: "ok" },
-    { from: "pDhcpDiscoverSent", symbol: "DHCP_RELAY_FORWARD", to: "pDhcpRelayed", status: "ok" }
-  ];
-
-  if (!accepted) {
-    return start.concat({
-      from: "pDhcpRelayed",
-      symbol: "DHCP_TIMEOUT",
-      to: "pDhcpError",
-      status: "error"
-    });
-  }
-
-  return start.concat([
-    { from: "pDhcpRelayed", symbol: "DHCP_OFFER_RELAYED", to: "pDhcpOfferReceived", status: "ok" },
-    { from: "pDhcpOfferReceived", symbol: "DHCP_REQUEST_BROADCAST", to: "pDhcpRequestSent", status: "ok" },
-    { from: "pDhcpRequestSent", symbol: "DHCP_RELAY_REQUEST", to: "pDhcpRequestRelayed", status: "ok" },
-    { from: "pDhcpRequestRelayed", symbol: "DHCP_ACK_RELAYED", to: "pDhcpAckReceived", status: "ok" },
-    { from: "pDhcpAckReceived", symbol: "DHCP_CONFIG_APPLIED", to: "pDhcpBound", status: "ok" }
-  ]);
-}
 
 function crearDefinicionAutomataProtocoloPredeterminada(
   packet: ConfiguracionPaquete,

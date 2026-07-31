@@ -252,9 +252,7 @@ function explicarTransicion(transition: TransicionAutomata): string {
     ARP_TIMEOUT_GATEWAY: "PC1 no pudo resolver la direccion de la puerta de enlace mediante ARP.",
     TCP_TIMEOUT: "No se completo la conexion TCP.",
     TCP_RST: "PC2 fue alcanzado, pero rechazo la conexion porque no hay un servicio escuchando en ese puerto TCP.",
-    DNS_TIMEOUT: "No llego una respuesta DNS.",
-    DHCP_CONFIG_INVALIDA: "La direccion ofrecida o la configuracion del DHCP Relay no es valida.",
-    DHCP_TIMEOUT: "Router1 reenvio DHCPDISCOVER, pero el servidor no envio DHCPOFFER antes del tiempo limite."
+    DNS_TIMEOUT: "No llego una respuesta DNS."
   };
 
   return explanations[transition.symbol] ?? "Esta transicion representa la condicion exacta que llevo al rechazo.";
@@ -332,14 +330,6 @@ function construirRecomendaciones(
     ];
   }
 
-  if (symbol.includes("DHCP")) {
-    return [
-      "Confirmar que Router1 tenga habilitada la funcion DHCP Relay.",
-      "Verificar que PC2 represente un servidor DHCP disponible en UDP puerto 67.",
-      "Revisar que la direccion ofrecida, la mascara y el gateway correspondan a la LAN de PC1."
-    ];
-  }
-
   if (symbol.includes("DNS")) {
     return [
       "Revisar que el transporte y el puerto coincidan con el protocolo esperado.",
@@ -369,9 +359,7 @@ function construirValoresRelevantes(request: SolicitudSimulacion) {
       value:
         request.packet.destinationService === "TCP_PORT_CLOSED"
           ? "Puerto TCP cerrado"
-          : request.packet.destinationService === "DHCP_NO_RESPONSE"
-            ? "Servidor DHCP sin respuesta"
-            : "Disponible"
+          : "Disponible"
     }
   ];
 }

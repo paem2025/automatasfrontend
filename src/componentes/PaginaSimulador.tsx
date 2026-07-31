@@ -681,8 +681,7 @@ function esConfiguracionPaquete(value: unknown): value is ConfiguracionPaquete {
       (record.transport === "TCP" || record.transport === "UDP") &&
       typeof record.destinationPort === "string" &&
       (record.destinationService === "AVAILABLE" ||
-        record.destinationService === "TCP_PORT_CLOSED" ||
-        record.destinationService === "DHCP_NO_RESPONSE")
+        record.destinationService === "TCP_PORT_CLOSED")
   );
 }
 
@@ -729,8 +728,6 @@ function construirInformeTexto(payload: {
     `Servicio destino: ${
       payload.request.packet.destinationService === "TCP_PORT_CLOSED"
         ? "Puerto TCP cerrado"
-        : payload.request.packet.destinationService === "DHCP_NO_RESPONSE"
-          ? "Servidor DHCP sin respuesta"
         : "Disponible"
     }`
   );
