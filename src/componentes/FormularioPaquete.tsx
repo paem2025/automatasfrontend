@@ -127,10 +127,12 @@ export default function FormularioPaquete({ config, onChange, errors }: Propieda
             value={config.destinationService}
             onChange={(event) => updateDestinationService(event.target.value as EstadoServicioDestino)}
           >
-            <option value="AVAILABLE">Echo Reply recibido</option>
-            <option value="ICMP_TIMEOUT">Sin respuesta (timeout)</option>
+            <option value="AVAILABLE">Echo Reply recibido - acepta</option>
+            <option value="ICMP_TIMEOUT">Sin respuesta (timeout) - rechaza</option>
           </select>
-          <span className="field-help">Permite comparar la aceptacion y el rechazo del automata ICMP.</span>
+          <span className="field-help">
+            Para el caso exitoso selecciona Echo Reply. El timeout simula que la red llega a PC2, pero no recibe respuesta ICMP.
+          </span>
         </label>
       )}
     </section>
