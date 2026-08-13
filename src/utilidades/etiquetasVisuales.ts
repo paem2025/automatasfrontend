@@ -13,8 +13,8 @@ const ETIQUETAS_ESTADOS: Record<string, string> = {
   q1: "IP origen valida",
   q2: "IP destino valida",
   q3: "Mascaras validas",
-  q4: "Transporte valido",
-  q5: "Puerto validado",
+  q4: "Protocolo valido",
+  q5: "Paquete validado",
   q6: "LAN diferentes",
   q7: "Puerta enlace",
   q8: "Ruta valida",
@@ -37,6 +37,14 @@ const ETIQUETAS_ESTADOS: Record<string, string> = {
   pDnsWait: "Espera DNS",
   pDnsOk: "DNS resuelto",
   pDnsError: "Error DNS",
+  pDhcpDiscover: "DHCP Discover",
+  pDhcpOffered: "DHCP Offer",
+  pDhcpRequested: "DHCP Request",
+  pDhcpBound: "DHCP configurado",
+  pDhcpError: "Error DHCP",
+  pIcmpWait: "Espera ICMP",
+  pIcmpOk: "Echo Reply recibido",
+  pIcmpError: "Timeout ICMP",
   pProtocolError: "Error protocolo",
   pSink: "Rechazo permanente protocolo"
 };
@@ -45,9 +53,10 @@ const ETIQUETAS_TRANSICIONES: Record<string, string> = {
   IP_ORIGEN_OK: "IP de origen valida",
   IP_DESTINO_OK: "IP de destino valida",
   MASCARA_OK: "Mascara valida",
-  TRANSPORTE_OK: "Transporte valido",
-  TRANSPORTE_INVALIDO: "Transporte invalido",
+  TRANSPORTE_OK: "Protocolo valido",
+  TRANSPORTE_INVALIDO: "Protocolo invalido",
   PUERTO_OK: "Puerto valido",
+  PUERTO_NO_APLICA: "Puerto no aplicable",
   PUERTO_INVALIDO: "Puerto invalido",
   IP_HOST_NO_UTILIZABLE: "IP de red o broadcast",
   IP_DUPLICADA: "IP duplicada",
@@ -84,13 +93,23 @@ const ETIQUETAS_TRANSICIONES: Record<string, string> = {
   UDP_DATAGRAM_OUT: "Datagrama UDP enviado",
   DNS_QUERY: "Consulta DNS",
   DNS_RESPONSE: "Respuesta DNS",
-  DNS_TIMEOUT: "Tiempo de espera DNS"
+  DNS_TIMEOUT: "Tiempo de espera DNS",
+  DHCP_DISCOVER: "Descubrimiento DHCP",
+  DHCP_OFFER: "Oferta DHCP",
+  DHCP_REQUEST: "Solicitud DHCP",
+  DHCP_ACK: "Confirmacion DHCP",
+  DHCP_TIMEOUT: "Tiempo de espera DHCP",
+  ICMP_ECHO_REQUEST: "Solicitud de eco ICMP",
+  ICMP_ECHO_REPLY: "Respuesta de eco ICMP",
+  ICMP_TIMEOUT: "Tiempo de espera ICMP"
 };
 
 const ETIQUETAS_PROTOCOLOS: Record<string, string> = {
   DNS: "DNS",
   HTTP: "HTTP",
-  HTTPS: "HTTPS"
+  HTTPS: "HTTPS",
+  DHCP: "DHCP",
+  ICMP: "ICMP"
 };
 
 const ETIQUETAS_RESULTADOS: Record<string, string> = {

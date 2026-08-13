@@ -100,7 +100,7 @@ export function normalizarRespuestaSimulacion(
 
   const networkAutomataTrace =
     leerTransiciones(record.networkAutomataTrace ?? record.network_automata_trace) ??
-    crearTransicionesRedPredeterminadas(networkAccepted);
+    crearTransicionesRedPredeterminadas(networkAccepted, request.packet.transport);
 
   const protocolAutomataTrace =
     leerTransiciones(record.protocolAutomataTrace ?? record.protocol_automata_trace) ??
@@ -315,8 +315,14 @@ function crearPasosPredeterminados(
       { description: "1. PC1 valida su direccion IP.", status: "ok" },
       { description: "2. PC1 valida la IP de destino.", status: "ok" },
       { description: "3. Se validan las mascaras.", status: "ok" },
-      { description: `4. Se valida el transporte ${request.packet.transport}.`, status: "ok" },
-      { description: "5. Se valida el puerto de destino.", status: "ok" },
+      { description: `4. Se valida el protocolo ${request.packet.transport}.`, status: "ok" },
+      {
+        description:
+          request.packet.transport === "ICMP"
+            ? "5. ICMP no utiliza puertos TCP/UDP."
+            : "5. Se valida el puerto de destino.",
+        status: "ok"
+      },
       { description: "6. Se comprueba la coherencia de las dos LAN.", status: "ok" },
       { description: "7. PC1 envia el paquete a la puerta de enlace.", status: "ok" },
       { description: "8. El enrutador encuentra una ruta directamente conectada.", status: "ok" },
@@ -343,10 +349,13 @@ function crearPasosPredeterminados(
   ];
 }
 
-function crearTransicionesRedPredeterminadas(delivered: boolean): TransicionAutomata[] {
+function crearTransicionesRedPredeterminadas(
+  delivered: boolean,
+  transport: ConfiguracionPaquete["transport"] = "TCP"
+): TransicionAutomata[] {
   const portTransition: TransicionAutomata = {
     from: "q4",
-    symbol: "PUERTO_OK",
+    symbol: transport === "ICMP" ? "PUERTO_NO_APLICA" : "PUERTO_OK",
     to: "q5",
     status: "ok"
   };
@@ -391,6 +400,10 @@ function crearTransicionesProtocoloPredeterminadas(
     return [{ from: "p0", symbol: "PRECHECK_FAILED", to: "pProtocolError", status: "error" }];
   }
 
+  if (detectedProtocol === "DHCP") {
+    return crearFaseDhcp(protocolAccepted);
+  }
+
   const transitions = crearFaseArp(networkAccepted, failureReason);
   const lastState = transitions[transitions.length - 1]?.to ?? "p0";
   if (lastState === "pArpError") {
@@ -403,12 +416,20 @@ function crearTransicionesProtocoloPredeterminadas(
     );
   }
 
+  if (packet.transport === "ICMP") {
+    return transitions.concat(crearFaseIcmp(lastState, protocolAccepted));
+  }
+
   return transitions.concat(
     crearFaseUdp(lastState, detectedProtocol, normalizedProtocol, protocolAccepted)
   );
 }
 
 function detectarProtocoloAplicacion(packet: ConfiguracionPaquete): string {
+  if (packet.transport === "ICMP") {
+    return "ICMP";
+  }
+
   const port = Number(packet.destinationPort);
   const tcpMap: Record<number, string> = {
     80: "HTTP",
@@ -416,7 +437,9 @@ function detectarProtocoloAplicacion(packet: ConfiguracionPaquete): string {
   };
 
   const udpMap: Record<number, string> = {
-    53: "DNS"
+    53: "DNS",
+    67: "DHCP",
+    68: "DHCP"
   };
 
   if (packet.transport === "TCP" && tcpMap[port]) {
@@ -464,10 +487,11 @@ async function simularLocalmente(request: SolicitudSimulacion): Promise<Respuest
 
   const destinationPort = Number(request.packet.destinationPort);
   if (
-    !/^\d+$/.test(request.packet.destinationPort) ||
-    !Number.isInteger(destinationPort) ||
-    destinationPort < 1 ||
-    destinationPort > 65535
+    request.packet.transport !== "ICMP" &&
+    (!/^\d+$/.test(request.packet.destinationPort) ||
+      !Number.isInteger(destinationPort) ||
+      destinationPort < 1 ||
+      destinationPort > 65535)
   ) {
     return crearRespuestaDescartadaLocal(
       request,
@@ -514,7 +538,35 @@ async function simularLocalmente(request: SolicitudSimulacion): Promise<Respuest
       reason,
       steps: crearPasosPredeterminados(request, true, false, reason),
       networkAutomata: definicionAutomataRedPredeterminada,
-      networkAutomataTrace: crearTransicionesRedPredeterminadas(true),
+      networkAutomataTrace: crearTransicionesRedPredeterminadas(true, request.packet.transport),
+      protocolAutomata: crearDefinicionAutomataProtocoloPredeterminada(request.packet, protocol, false),
+      protocolAutomataTrace: crearTransicionesProtocoloPredeterminadas(
+        request.packet,
+        protocol,
+        true,
+        false,
+        reason
+      )
+    };
+  }
+
+  if (
+    request.packet.transport === "ICMP" &&
+    request.packet.destinationService === "ICMP_TIMEOUT"
+  ) {
+    const reason = "La ruta de red es valida, pero la solicitud ICMP finalizo por timeout sin recibir Echo Reply.";
+    return {
+      delivered: false,
+      networkAccepted: true,
+      protocolAccepted: false,
+      resultLabel: "Red alcanzada; ICMP sin respuesta",
+      reachedPath: recorridoCanonico,
+      fullPath: recorridoCanonico,
+      detectedProtocol: protocol,
+      reason,
+      steps: crearPasosPredeterminados(request, true, false, reason),
+      networkAutomata: definicionAutomataRedPredeterminada,
+      networkAutomataTrace: crearTransicionesRedPredeterminadas(true, request.packet.transport),
       protocolAutomata: crearDefinicionAutomataProtocoloPredeterminada(request.packet, protocol, false),
       protocolAutomataTrace: crearTransicionesProtocoloPredeterminadas(
         request.packet,
@@ -534,12 +586,12 @@ async function simularLocalmente(request: SolicitudSimulacion): Promise<Respuest
     reachedPath: recorridoCanonico,
     fullPath: recorridoCanonico,
     detectedProtocol: protocol,
-    reason: `Transporte ${request.packet.transport} con puerto ${request.packet.destinationPort} se infiere como ${formatearNombreProtocolo(
+    reason: `Protocolo ${request.packet.transport}${request.packet.transport === "ICMP" ? " sin puerto" : ` con puerto ${request.packet.destinationPort}`} se interpreta como ${formatearNombreProtocolo(
       protocol
     )} mediante puertos convencionales con fines didacticos.`,
     steps: crearPasosPredeterminados(request, true, true, ""),
     networkAutomata: definicionAutomataRedPredeterminada,
-    networkAutomataTrace: crearTransicionesRedPredeterminadas(true),
+    networkAutomataTrace: crearTransicionesRedPredeterminadas(true, request.packet.transport),
     protocolAutomata: crearDefinicionAutomataProtocoloPredeterminada(request.packet, protocol, true),
     protocolAutomataTrace: crearTransicionesProtocoloPredeterminadas(request.packet, protocol, true, true)
   };
@@ -566,7 +618,8 @@ function crearRespuestaDescartadaLocal(
     reason,
     steps: crearPasosPredeterminados(request, false, false, reason),
     networkAutomata: definicionAutomataRedPredeterminada,
-    networkAutomataTrace: options?.networkTrace ?? crearTransicionesRedPredeterminadas(false),
+    networkAutomataTrace:
+      options?.networkTrace ?? crearTransicionesRedPredeterminadas(false, request.packet.transport),
     protocolAutomata: crearDefinicionAutomataProtocoloPredeterminada(request.packet, protocol, false),
     protocolAutomataTrace: crearTransicionesProtocoloPredeterminadas(
       request.packet,
@@ -609,6 +662,7 @@ const alfabetoRedPredeterminado = [
   "TRANSPORTE_OK",
   "TRANSPORTE_INVALIDO",
   "PUERTO_OK",
+  "PUERTO_NO_APLICA",
   "PUERTO_INVALIDO",
   "ROUTER_IP_INVALIDA",
   "IP_HOST_NO_UTILIZABLE",
@@ -638,6 +692,7 @@ const transicionesExplicitasRedPredeterminadas = [
   { from: "q3", symbol: "TRANSPORTE_OK", to: "q4" },
   { from: "q3", symbol: "TRANSPORTE_INVALIDO", to: "qError" },
   { from: "q4", symbol: "PUERTO_OK", to: "q5" },
+  { from: "q4", symbol: "PUERTO_NO_APLICA", to: "q5" },
   { from: "q4", symbol: "PUERTO_INVALIDO", to: "qError" },
   { from: "q5", symbol: "ROUTER_IP_INVALIDA", to: "qError" },
   { from: "q5", symbol: "IP_HOST_NO_UTILIZABLE", to: "qError" },
@@ -735,6 +790,32 @@ function crearFaseArp(delivered: boolean, failureReason: string): TransicionAuto
   });
 
   return transitions;
+}
+
+function crearFaseDhcp(accepted: boolean): TransicionAutomata[] {
+  const transitions: TransicionAutomata[] = [
+    { from: "p0", symbol: "DHCP_DISCOVER", to: "pDhcpDiscover", status: "ok" }
+  ];
+
+  if (!accepted) {
+    transitions.push({ from: "pDhcpDiscover", symbol: "DHCP_TIMEOUT", to: "pDhcpError", status: "error" });
+    return transitions;
+  }
+
+  return transitions.concat([
+    { from: "pDhcpDiscover", symbol: "DHCP_OFFER", to: "pDhcpOffered", status: "ok" },
+    { from: "pDhcpOffered", symbol: "DHCP_REQUEST", to: "pDhcpRequested", status: "ok" },
+    { from: "pDhcpRequested", symbol: "DHCP_ACK", to: "pDhcpBound", status: "ok" }
+  ]);
+}
+
+function crearFaseIcmp(startState: string, accepted: boolean): TransicionAutomata[] {
+  return [
+    { from: startState, symbol: "ICMP_ECHO_REQUEST", to: "pIcmpWait", status: "ok" },
+    accepted
+      ? { from: "pIcmpWait", symbol: "ICMP_ECHO_REPLY", to: "pIcmpOk", status: "ok" }
+      : { from: "pIcmpWait", symbol: "ICMP_TIMEOUT", to: "pIcmpError", status: "error" }
+  ];
 }
 
 function crearFaseTcp(

@@ -1,5 +1,5 @@
-export type ProtocoloTransporte = "TCP" | "UDP";
-export type EstadoServicioDestino = "AVAILABLE" | "TCP_PORT_CLOSED";
+export type ProtocoloTransporte = "TCP" | "UDP" | "ICMP";
+export type EstadoServicioDestino = "AVAILABLE" | "TCP_PORT_CLOSED" | "ICMP_TIMEOUT";
 
 export interface ConfiguracionPc {
   ip: string;

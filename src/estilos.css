@@ -391,6 +391,16 @@ body::before {
   line-height: 1.35;
 }
 
+.field-information {
+  display: grid;
+  gap: 0.32rem;
+  border: 1px solid rgba(57, 162, 255, 0.28);
+  border-radius: 0.55rem;
+  background: rgba(57, 162, 255, 0.08);
+  padding: 0.58rem 0.62rem;
+  font-size: 0.82rem;
+}
+
 .router-fieldset {
   border: 1px solid rgba(132, 169, 210, 0.27);
   border-radius: 0.65rem;

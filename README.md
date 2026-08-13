@@ -206,8 +206,9 @@ El unico estado perteneciente a `F` es el estado de entrega.
 
 Explica el comportamiento del protocolo detectado:
 
-- TCP / HTTP / HTTPS / FTP / SSH, etc.
-- UDP / DNS y tratamiento generico para otros puertos.
+- TCP / HTTP / HTTPS y tratamiento generico para otros puertos.
+- UDP / DNS, DHCP en puertos 67/68 y tratamiento generico para otros puertos.
+- ICMP sin puerto, con Echo Request, Echo Reply y escenario de timeout.
 
 La aplicacion infiere los protocolos de aplicacion a partir de los puertos
 convencionales. Esta regla es didactica y no inspecciona el contenido real del paquete.
@@ -218,7 +219,7 @@ convencionales. Esta regla es didactica y no inspecciona el contenido real del p
 - `DiagramaRed`: visualizacion de la topologia PC1, Switch1, Router1, Switch2, PC2.
 - `FormularioConfigPc`: configuracion de cada PC.
 - `FormularioConfigRouter`: configuracion del router.
-- `FormularioPaquete`: transporte y puerto destino.
+- `FormularioPaquete`: TCP/UDP con puerto e ICMP sin puerto; incluye DNS, DHCP y escenarios de respuesta.
 - `ResultadoSimulacion`: resumen de exito o error.
 - `RecorridoAutomata`: tabs de diagrama, vista formal, tabla delta y recorrido.
 - `GrafoAutomata`: dibujo de nodos, estados y transiciones.
@@ -234,7 +235,7 @@ Antes de llamar al backend, el frontend solo comprueba:
 
 - campos obligatorios
 - transporte seleccionado
-- puerto presente para `TCP` y `UDP`
+- puerto presente para `TCP` y `UDP`; para `ICMP` no aplica
 
 El backend y los automatas realizan las validaciones que deben formar parte de
 la traza educativa:

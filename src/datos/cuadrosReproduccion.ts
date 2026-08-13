@@ -15,8 +15,9 @@ const EXPLICACIONES_TRANSICIONES_RED: Record<string, string> = {
   IP_ORIGEN_OK: "PC1 valida que su IP de origen es correcta y puede iniciar el envio.",
   IP_DESTINO_OK: "El sistema confirma que la IP de destino existe y tiene formato valido.",
   MASCARA_OK: "La mascara de red es coherente y se puede calcular pertenencia de red.",
-  TRANSPORTE_OK: "El paquete utiliza un transporte admitido por el simulador: TCP o UDP.",
+  TRANSPORTE_OK: "El paquete utiliza un protocolo admitido por el simulador: TCP, UDP o ICMP.",
   PUERTO_OK: "El puerto contiene un numero entre 1 y 65535.",
+  PUERTO_NO_APLICA: "ICMP trabaja directamente sobre IP y no utiliza puertos TCP/UDP.",
   DISTINTA_RED: "PC1 detecta que PC2 esta fuera de su red local y debe usar la puerta de enlace.",
   GATEWAY_OK: "La puerta de enlace es alcanzable desde PC1 y el paquete sale hacia el enrutador.",
   RUTA_OK: "El enrutador encuentra una ruta valida y reenvia hacia la red de PC2.",
@@ -31,7 +32,7 @@ const EXPLICACIONES_TRANSICIONES_RED: Record<string, string> = {
   IP_ORIGEN_INVALIDA: "Error: la direccion IP de PC1 no es valida.",
   IP_DESTINO_INVALIDA: "Error: la direccion IP de PC2 no es valida.",
   MASCARA_INVALIDA: "Error: se detecto una mascara invalida.",
-  TRANSPORTE_INVALIDO: "Error: el transporte no es TCP ni UDP.",
+  TRANSPORTE_INVALIDO: "Error: el protocolo no es TCP, UDP ni ICMP.",
   PUERTO_INVALIDO: "Error: el puerto no es numerico o esta fuera del rango 1-65535.",
   IP_HOST_NO_UTILIZABLE: "Error: una IP asignada corresponde a la direccion de red o de broadcast.",
   IP_DUPLICADA: "Error: dos equipos o interfaces tienen la misma direccion IP.",
@@ -117,7 +118,15 @@ function describirTransicionProtocolo(transition: TransicionAutomata): string {
     UDP_DATAGRAM_OUT: "Se envia un datagrama UDP sin conexion previa.",
     DNS_QUERY: "Se lanza una consulta DNS al servidor configurado.",
     DNS_RESPONSE: "Llega una respuesta DNS valida.",
-    DNS_TIMEOUT: "La consulta DNS expiro sin respuesta."
+    DNS_TIMEOUT: "La consulta DNS expiro sin respuesta.",
+    DHCP_DISCOVER: "PC1 difunde DHCP Discover para localizar al servidor didactico en Router1.",
+    DHCP_OFFER: "Router1 ofrece una configuracion de red a PC1.",
+    DHCP_REQUEST: "PC1 solicita formalmente la configuracion ofrecida.",
+    DHCP_ACK: "Router1 confirma la concesion DHCP.",
+    DHCP_TIMEOUT: "No se recibio una oferta DHCP dentro del tiempo esperado.",
+    ICMP_ECHO_REQUEST: "PC1 envia una solicitud ICMP Echo Request hacia PC2.",
+    ICMP_ECHO_REPLY: "PC2 responde con ICMP Echo Reply.",
+    ICMP_TIMEOUT: "No se recibio ICMP Echo Reply dentro del tiempo esperado."
   };
 
   const mapped = protocolStepExplanations[transition.symbol];

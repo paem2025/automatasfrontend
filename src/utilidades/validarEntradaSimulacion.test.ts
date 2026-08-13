@@ -51,6 +51,16 @@ describe("validarEntradaSimulacion", () => {
     expect(result.fieldErrors["packet.destinationPort"]).toBeDefined();
   });
 
+  it("no exige puerto para ICMP", () => {
+    const result = validarEntradaSimulacion({
+      ...validRequest,
+      packet: { transport: "ICMP", destinationPort: "", destinationService: "AVAILABLE" }
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.fieldErrors["packet.destinationPort"]).toBeUndefined();
+  });
+
   it("bloquea solamente campos obligatorios vacios", () => {
     const result = validarEntradaSimulacion({
       ...validRequest,

@@ -600,7 +600,7 @@ export default function PaginaSimulador() {
       <ModalEmergente
         open={activeModal === "protocolAutomata"}
         title="Automata de Protocolo"
-        subtitle="Estados p, transiciones de transporte y protocolo detectado."
+        subtitle="Estados p, transiciones del protocolo y servicio detectado."
         size="xl"
         onClose={() => setActiveModal(null)}
       >
@@ -678,10 +678,11 @@ function esConfiguracionPaquete(value: unknown): value is ConfiguracionPaquete {
   const record = comoRegistroObjeto(value);
   return Boolean(
     record &&
-      (record.transport === "TCP" || record.transport === "UDP") &&
+      (record.transport === "TCP" || record.transport === "UDP" || record.transport === "ICMP") &&
       typeof record.destinationPort === "string" &&
       (record.destinationService === "AVAILABLE" ||
-        record.destinationService === "TCP_PORT_CLOSED")
+        record.destinationService === "TCP_PORT_CLOSED" ||
+        record.destinationService === "ICMP_TIMEOUT")
   );
 }
 
@@ -723,12 +724,20 @@ function construirInformeTexto(payload: {
   lines.push(`PC2: ${payload.request.pc2.ip} / ${payload.request.pc2.mask} puerta de enlace ${payload.request.pc2.gateway}`);
   lines.push(`Enrutador eth0: ${payload.request.router.eth0.ip} / ${payload.request.router.eth0.mask}`);
   lines.push(`Enrutador eth1: ${payload.request.router.eth1.ip} / ${payload.request.router.eth1.mask}`);
-  lines.push(`Paquete: ${payload.request.packet.transport} puerto ${payload.request.packet.destinationPort || "N/A"}`);
+  lines.push(
+    `Paquete: ${payload.request.packet.transport}${
+      payload.request.packet.transport === "ICMP"
+        ? " (sin puerto)"
+        : ` puerto ${payload.request.packet.destinationPort || "N/A"}`
+    }`
+  );
   lines.push(
     `Servicio destino: ${
       payload.request.packet.destinationService === "TCP_PORT_CLOSED"
         ? "Puerto TCP cerrado"
-        : "Disponible"
+        : payload.request.packet.destinationService === "ICMP_TIMEOUT"
+          ? "ICMP sin respuesta"
+          : "Disponible"
     }`
   );
   lines.push("");

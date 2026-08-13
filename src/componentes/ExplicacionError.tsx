@@ -129,7 +129,7 @@ export function construirDiagnostico(apiError: string | null, result: RespuestaS
       title: "No se pudo ejecutar la simulacion",
       values: [
         { label: "Ruta del servicio", value: "/api/simulate" },
-        { label: "Transporte", value: request.packet.transport },
+        { label: "Protocolo", value: request.packet.transport },
         { label: "Puerto destino", value: request.packet.destinationPort || "-" }
       ]
     };
@@ -241,7 +241,7 @@ function explicarTransicion(transition: TransicionAutomata): string {
     IP_ORIGEN_INVALIDA: "La IP de origen no tiene un formato valido para la simulacion.",
     IP_DESTINO_INVALIDA: "La IP de destino no tiene un formato valido para la simulacion.",
     MASCARA_INVALIDA: "Una mascara no permite calcular correctamente la pertenencia de red.",
-    TRANSPORTE_INVALIDO: "El transporte debe ser TCP o UDP.",
+    TRANSPORTE_INVALIDO: "El protocolo debe ser TCP, UDP o ICMP.",
     PUERTO_INVALIDO: "El puerto debe ser numerico y estar dentro del rango 1-65535.",
     IP_HOST_NO_UTILIZABLE: "Una IP asignada corresponde a una direccion de red o de broadcast.",
     IP_DUPLICADA: "Dos equipos o interfaces intentan utilizar la misma direccion IP.",
@@ -252,7 +252,9 @@ function explicarTransicion(transition: TransicionAutomata): string {
     ARP_TIMEOUT_GATEWAY: "PC1 no pudo resolver la direccion de la puerta de enlace mediante ARP.",
     TCP_TIMEOUT: "No se completo la conexion TCP.",
     TCP_RST: "PC2 fue alcanzado, pero rechazo la conexion porque no hay un servicio escuchando en ese puerto TCP.",
-    DNS_TIMEOUT: "No llego una respuesta DNS."
+    DNS_TIMEOUT: "No llego una respuesta DNS.",
+    DHCP_TIMEOUT: "No se recibio una oferta del servidor DHCP didactico.",
+    ICMP_TIMEOUT: "PC2 no respondio la solicitud Echo Request."
   };
 
   return explanations[transition.symbol] ?? "Esta transicion representa la condicion exacta que llevo al rechazo.";
@@ -271,6 +273,22 @@ function construirRecomendaciones(
       `Iniciar o habilitar en PC2 el servicio que deberia escuchar el puerto ${request.packet.destinationPort}.`,
       "Confirmar que la aplicacion este vinculada a la interfaz de red correcta.",
       "Verificar reglas locales de seguridad si el servicio esta iniciado pero el puerto continua rechazando conexiones."
+    ];
+  }
+
+  if (symbol === "ICMP_TIMEOUT") {
+    return [
+      "Confirmar que PC2 sea alcanzable y permita responder solicitudes ICMP.",
+      "Revisar la ruta de retorno desde PC2 hacia PC1.",
+      "Comparar el recorrido con el caso ICMP aceptado que finaliza en Echo Reply."
+    ];
+  }
+
+  if (symbol === "DHCP_TIMEOUT") {
+    return [
+      "Confirmar que Router1 actue como servidor DHCP didactico.",
+      "Revisar que PC1 pueda difundir DHCP Discover por Switch1.",
+      "Comprobar la secuencia Discover, Offer, Request y ACK en el automata."
     ];
   }
 
@@ -309,8 +327,8 @@ function construirRecomendaciones(
 
   if (normalizedReason.includes("puerto") || symbol === "PUERTO_INVALIDO" || symbol === "TRANSPORTE_INVALIDO") {
     return [
-      "Seleccionar TCP o UDP como transporte.",
-      "Ingresar un puerto numerico entre 1 y 65535."
+      "Seleccionar TCP, UDP o ICMP como protocolo.",
+      "Ingresar un puerto entre 1 y 65535 para TCP/UDP; ICMP no utiliza puerto."
     ];
   }
 
@@ -353,13 +371,21 @@ function construirValoresRelevantes(request: SolicitudSimulacion) {
     { label: "PC2", value: `${request.pc2.ip} / ${request.pc2.mask}` },
     { label: "Puerta de enlace PC2", value: request.pc2.gateway },
     { label: "Enrutador eth1", value: `${request.router.eth1.ip} / ${request.router.eth1.mask}` },
-    { label: "Paquete", value: `${request.packet.transport} puerto ${request.packet.destinationPort || "-"}` },
+    {
+      label: "Paquete",
+      value:
+        request.packet.transport === "ICMP"
+          ? "ICMP (sin puerto)"
+          : `${request.packet.transport} puerto ${request.packet.destinationPort || "-"}`
+    },
     {
       label: "Servicio destino",
       value:
         request.packet.destinationService === "TCP_PORT_CLOSED"
           ? "Puerto TCP cerrado"
-          : "Disponible"
+          : request.packet.destinationService === "ICMP_TIMEOUT"
+            ? "ICMP sin respuesta"
+            : "Disponible"
     }
   ];
 }

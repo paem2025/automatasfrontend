@@ -62,7 +62,7 @@ export default function ResultadoSimulacion({
               </p>
             )}
             <p>
-              Servicio inferido por puerto: <strong>{formatearNombreProtocolo(result.detectedProtocol)}</strong>
+              Protocolo detectado: <strong>{formatearNombreProtocolo(result.detectedProtocol)}</strong>
             </p>
             <p>
               Automata de red: <strong>{result.networkAccepted ? "Aceptado" : "Rechazado"}</strong>
@@ -72,7 +72,7 @@ export default function ResultadoSimulacion({
             </p>
             {!result.protocolAccepted && (
               <p className="result-note">
-                El servicio se identifica por el puerto configurado, pero su intercambio no llegó a completarse.
+                El protocolo fue identificado, pero su intercambio no llego a completarse.
               </p>
             )}
             <p>Motivo: {result.reason}</p>
@@ -106,8 +106,8 @@ export default function ResultadoSimulacion({
             <article className="result-action-card">
               <div>
                 <p className="result-action-kicker">AF de protocolo</p>
-                <h3>Estados de transporte</h3>
-                <p>Visualiza ARP, TCP/UDP, puerto detectado y aceptacion o rechazo.</p>
+                <h3>Estados del protocolo</h3>
+                <p>Visualiza ARP, TCP, UDP, DHCP, ICMP y la aceptacion o el rechazo.</p>
               </div>
               <button className="hub-button hub-primary" type="button" onClick={onOpenProtocolAutomata}>
                 Ver automata de protocolo
