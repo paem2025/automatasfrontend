@@ -32,7 +32,7 @@ export default function AutomataResultadoFormal({ automata, title, transitions }
           <p className="formal-section-title">{model.isComplete ? "AFD completo" : "AFD observado"}</p>
           <div className="formal-tuple-heading">
             <code>AFD = (E, Σ, δ, e₀, F)</code>
-            <span>5-tupla utilizada en la Unidad 2</span>
+            <span>Definicion formal del automata determinista</span>
           </div>
 
           <div className={`formal-determinism-check ${model.deterministic ? "formal-deterministic-ok" : "formal-deterministic-error"}`}>
