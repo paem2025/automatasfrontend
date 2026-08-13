@@ -21,6 +21,7 @@ import {
   formatearEtiquetaEstado
 } from "../utilidades/etiquetasVisuales";
 import { validarEntradaSimulacion } from "../utilidades/validarEntradaSimulacion";
+import { esConfiguracionPersistida } from "../utilidades/validarConfiguracionPersistida";
 import RecorridoAutomata from "./RecorridoAutomata";
 import ComparacionEscenarios from "./ComparacionEscenarios";
 import ExplicacionError from "./ExplicacionError";
@@ -49,12 +50,7 @@ type VistaModal =
 
 type EscenarioSeleccionado = "success" | "failure" | "protocolFailure" | null;
 
-interface ConfiguracionAlmacenada {
-  pc1: ConfiguracionPc;
-  pc2: ConfiguracionPc;
-  router: ConfiguracionEnrutador;
-  packet: ConfiguracionPaquete;
-}
+type ConfiguracionAlmacenada = SolicitudSimulacion;
 
 export default function PaginaSimulador() {
   const [initialConfiguration] = useState<ConfiguracionAlmacenada>(() =>
@@ -622,7 +618,7 @@ function leerConfiguracionAlmacenada(): ConfiguracionAlmacenada | null {
     }
 
     const parsed = JSON.parse(raw);
-    if (!esConfiguracionAlmacenada(parsed)) {
+    if (!esConfiguracionPersistida(parsed)) {
       return null;
     }
 
@@ -638,60 +634,6 @@ function guardarConfiguracion(config: ConfiguracionAlmacenada) {
   } catch {
     // Ignore storage quota/privacy mode errors.
   }
-}
-
-function esConfiguracionAlmacenada(value: unknown): value is ConfiguracionAlmacenada {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return false;
-  }
-
-  const record = value as Record<string, unknown>;
-  return (
-    esConfiguracionPc(record.pc1) &&
-    esConfiguracionPc(record.pc2) &&
-    esConfiguracionEnrutador(record.router) &&
-    esConfiguracionPaquete(record.packet)
-  );
-}
-
-function esConfiguracionPc(value: unknown): value is ConfiguracionPc {
-  const record = comoRegistroObjeto(value);
-  return Boolean(
-    record &&
-      typeof record.ip === "string" &&
-      typeof record.mask === "string" &&
-      typeof record.gateway === "string"
-  );
-}
-
-function esConfiguracionEnrutador(value: unknown): value is ConfiguracionEnrutador {
-  const record = comoRegistroObjeto(value);
-  return Boolean(record && esConfiguracionInterfazEnrutador(record.eth0) && esConfiguracionInterfazEnrutador(record.eth1));
-}
-
-function esConfiguracionInterfazEnrutador(value: unknown): value is ConfiguracionEnrutador["eth0"] {
-  const record = comoRegistroObjeto(value);
-  return Boolean(record && typeof record.ip === "string" && typeof record.mask === "string");
-}
-
-function esConfiguracionPaquete(value: unknown): value is ConfiguracionPaquete {
-  const record = comoRegistroObjeto(value);
-  return Boolean(
-    record &&
-      (record.transport === "TCP" || record.transport === "UDP" || record.transport === "ICMP") &&
-      typeof record.destinationPort === "string" &&
-      (record.destinationService === "AVAILABLE" ||
-        record.destinationService === "TCP_PORT_CLOSED" ||
-        record.destinationService === "ICMP_TIMEOUT")
-  );
-}
-
-function comoRegistroObjeto(value: unknown): Record<string, unknown> | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return null;
-  }
-
-  return value as Record<string, unknown>;
 }
 
 function descargarArchivo(fileName: string, content: string, mimeType: string) {
