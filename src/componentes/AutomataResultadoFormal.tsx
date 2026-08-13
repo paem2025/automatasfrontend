@@ -1,6 +1,6 @@
 import { DefinicionAutomata, TransicionAutomata } from "../tipos/simulacion";
 import { inferirEstadosAceptacionObservados } from "../utilidades/aceptacionAutomata";
-import { formatearEstadoAutomata } from "../utilidades/etiquetasVisuales";
+import { formatearEstadoAutomata, formatearSimboloTransicion } from "../utilidades/etiquetasVisuales";
 
 interface PropiedadesResultadoFormalAutomata {
   automata?: DefinicionAutomata;
@@ -51,7 +51,7 @@ export default function AutomataResultadoFormal({ automata, title, transitions }
                 <span>Conjunto de estados</span>
               </dt>
               <dd>
-                <code>{formatearConjunto(model.states)}</code>
+                <code>{formatearConjunto(model.states, formatearEstadoAutomata)}</code>
               </dd>
             </div>
 
@@ -61,7 +61,7 @@ export default function AutomataResultadoFormal({ automata, title, transitions }
                 <span>Alfabeto de entrada</span>
               </dt>
               <dd>
-                <code>{formatearConjunto(model.alphabet)}</code>
+                <code>{formatearConjunto(model.alphabet, formatearSimboloTransicion)}</code>
               </dd>
             </div>
 
@@ -85,8 +85,8 @@ export default function AutomataResultadoFormal({ automata, title, transitions }
                 <span>Estado inicial</span>
               </dt>
               <dd>
-                <code>{model.startState}</code>
-                <small>{formatearEstadoAutomata(model.startState)}</small>
+                <code>{formatearEstadoAutomata(model.startState)}</code>
+                <small>Codigo interno: {model.startState}</small>
               </dd>
             </div>
 
@@ -96,7 +96,7 @@ export default function AutomataResultadoFormal({ automata, title, transitions }
                 <span>Estados de aceptacion</span>
               </dt>
               <dd>
-                <code>{formatearConjunto(model.finalStates)}</code>
+                <code>{formatearConjunto(model.finalStates, formatearEstadoAutomata)}</code>
                 <small>Unicamente estos estados producen aceptacion.</small>
               </dd>
             </div>
@@ -113,15 +113,17 @@ export default function AutomataResultadoFormal({ automata, title, transitions }
                 La funcion es total. Toda combinacion que no aparece en la lista
                 explicita conduce al estado de rechazo permanente.
               </p>
-              <code>δ(e, a) = {automata.sinkState}, si no existe una transicion explicita</code>
-              <code>δ({automata.sinkState}, a) = {automata.sinkState}, para todo a ∈ Σ</code>
+              <code>Cualquier caso no listado → {formatearEstadoAutomata(automata.sinkState)}</code>
+              <code>
+                Desde {formatearEstadoAutomata(automata.sinkState)}, el automata permanece en rechazo.
+              </code>
             </div>
           )}
         </article>
 
         <article className="formal-section formal-delta-card">
           <p className="formal-section-title">
-            {model.isComplete ? "Transiciones explicitas de δ" : "Funcion delta del recorrido"}
+            {model.isComplete ? "Transiciones del automata (δ)" : "Transiciones del recorrido"}
           </p>
           <div className="formal-delta-grid">
             {model.deltaLines.map((transition, index) => (
@@ -129,7 +131,8 @@ export default function AutomataResultadoFormal({ automata, title, transitions }
                 className={`formal-delta-line formal-delta-${transition.status ?? "neutral"}`}
                 key={`${transition.from}-${transition.symbol}-${transition.to}-${index}`}
               >
-                δ({transition.from}, {transition.symbol}) = {transition.to}
+                {formatearEstadoAutomata(transition.from)} —{formatearSimboloTransicion(transition.symbol)}→{" "}
+                {formatearEstadoAutomata(transition.to)}
               </code>
             ))}
           </div>
@@ -140,7 +143,7 @@ export default function AutomataResultadoFormal({ automata, title, transitions }
           <p>
             La secuencia de simbolos procesada es{" "}
             <code className="formal-input-sequence">
-              {transitions.map((transition) => transition.symbol).join(" → ")}
+              {transitions.map((transition) => formatearSimboloTransicion(transition.symbol)).join(" → ")}
             </code>.{" "}
             {model.accepted
               ? "Todas las transiciones del recorrido fueron validas y el estado alcanzado pertenece al conjunto de finales."
@@ -208,8 +211,8 @@ function agregarUnico(values: string[], value: string) {
   }
 }
 
-function formatearConjunto(values: string[]): string {
-  return `{${values.join(", ")}}`;
+function formatearConjunto(values: string[], formatter: (value: string) => string = (value) => value): string {
+  return `{${values.map(formatter).join(", ")}}`;
 }
 
 function formatearReferenciaEstado(state: string): string {
