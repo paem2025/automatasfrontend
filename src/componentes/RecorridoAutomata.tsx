@@ -15,6 +15,9 @@ export default function RecorridoAutomata({ automata, title, transitions }: Prop
   const [isDiagramOpen, setIsDiagramOpen] = useState(false);
   const rejectionTransitions =
     automata?.transitions.filter((transition) => !transition.implicit && esEstadoRechazo(transition.to)) ?? [];
+  const recorridoRechazado = transitions.some(
+    (transition) => transition.status === "error" || esEstadoRechazo(transition.to)
+  );
 
   return (
     <section className="panel">
@@ -108,7 +111,7 @@ export default function RecorridoAutomata({ automata, title, transitions }: Prop
                     subtitle="Las aristas grises representan transiciones que no participaron en este recorrido."
                     transitions={transitions}
                   />
-                  {rejectionTransitions.length > 0 && (
+                  {recorridoRechazado && rejectionTransitions.length > 0 && (
                     <section className="automata-rejection-panel" aria-label="Transiciones hacia rechazo">
                       <header>
                         <h3>Transiciones hacia rechazo</h3>
