@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { DefinicionAutomata, TransicionDefinicionAutomata, TransicionAutomata } from "../tipos/simulacion";
+import { AnalisisLenguajeAutomata, DefinicionAutomata, TransicionDefinicionAutomata, TransicionAutomata } from "../tipos/simulacion";
 import { formatearEstadoAutomata, formatearTransicionAutomata, formatearSimboloTransicion } from "../utilidades/etiquetasVisuales";
 import AutomataResultadoFormal from "./AutomataResultadoFormal";
 import GrafoAutomata from "./GrafoAutomata";
@@ -8,10 +8,11 @@ interface PropiedadesRecorridoAutomata {
   automata?: DefinicionAutomata;
   title: string;
   transitions: TransicionAutomata[];
+  languageAnalysis?: AnalisisLenguajeAutomata;
 }
 
-export default function RecorridoAutomata({ automata, title, transitions }: PropiedadesRecorridoAutomata) {
-  const [activeView, setActiveView] = useState<"graph" | "formal" | "trace">("graph");
+export default function RecorridoAutomata({ automata, title, transitions, languageAnalysis }: PropiedadesRecorridoAutomata) {
+  const [activeView, setActiveView] = useState<"graph" | "formal" | "trace" | "language">("graph");
   const [isDiagramOpen, setIsDiagramOpen] = useState(false);
   const rejectionTransitions =
     automata?.transitions.filter((transition) => !transition.implicit && esEstadoRechazo(transition.to)) ?? [];
@@ -51,6 +52,15 @@ export default function RecorridoAutomata({ automata, title, transitions }: Prop
             >
               Recorrido
             </button>
+            {languageAnalysis && (
+              <button
+                className={`automata-view-tab ${activeView === "language" ? "automata-view-tab-active" : ""}`}
+                type="button"
+                onClick={() => setActiveView("language")}
+              >
+                Lenguaje reconocido
+              </button>
+            )}
           </div>
 
           {activeView === "graph" && (
@@ -82,6 +92,37 @@ export default function RecorridoAutomata({ automata, title, transitions }: Prop
                 </code>
               ))}
             </div>
+          )}
+
+          {activeView === "language" && languageAnalysis && (
+            <section className="language-analysis" aria-label={`Analisis de ${languageAnalysis.name}`}>
+              <header>
+                <div>
+                  <p className="formal-kicker">Relacion entre codigo, cadena y AFD</p>
+                  <h3>{languageAnalysis.name}</h3>
+                </div>
+                <span className={`language-result language-result-${languageAnalysis.result.toLowerCase()}`}>
+                  {languageAnalysis.result === "ACCEPTED" ? "Aceptada" : languageAnalysis.result === "REJECTED" ? "Rechazada" : "No evaluada"}
+                </span>
+              </header>
+              <p>{languageAnalysis.description}</p>
+              <article>
+                <strong>Lenguaje aceptado</strong>
+                <code>{languageAnalysis.acceptedLanguage}</code>
+              </article>
+              <article>
+                <strong>Palabra procesada en esta simulacion</strong>
+                <code>{languageAnalysis.processedWord.join(" · ") || "ε"}</code>
+              </article>
+              <article>
+                <strong>Estado alcanzado</strong>
+                <code>{languageAnalysis.finalState}</code>
+              </article>
+              <aside>
+                <strong>Responsabilidad del codigo previo al AFD</strong>
+                <p>{languageAnalysis.responsibility}</p>
+              </aside>
+            </section>
           )}
 
           {isDiagramOpen && automata && (

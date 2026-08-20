@@ -2,6 +2,7 @@ import axios from "axios";
 import { recorridoCanonico } from "../datos/configuracionPredeterminada";
 import {
   DefinicionAutomata,
+  AnalisisLenguajeAutomata,
   TransicionAutomata,
   ConfiguracionPaquete,
   SolicitudSimulacion,
@@ -125,8 +126,29 @@ export function normalizarRespuestaSimulacion(
     networkAutomata: leerDefinicionAutomata(record.networkAutomata ?? record.network_automata),
     networkAutomataTrace,
     protocolAutomata: leerDefinicionAutomata(record.protocolAutomata ?? record.protocol_automata),
-    protocolAutomataTrace
+    protocolAutomataTrace,
+    revisedNetworkAutomata: leerDefinicionAutomata(record.revisedNetworkAutomata),
+    revisedNetworkAutomataTrace: leerTransiciones(record.revisedNetworkAutomataTrace) ?? undefined,
+    revisedProtocolAutomata: leerDefinicionAutomata(record.revisedProtocolAutomata),
+    revisedProtocolAutomataTrace: leerTransiciones(record.revisedProtocolAutomataTrace) ?? undefined,
+    revisedNetworkLanguage: leerAnalisisLenguaje(record.revisedNetworkLanguage),
+    revisedProtocolLanguage: leerAnalisisLenguaje(record.revisedProtocolLanguage)
   };
+}
+
+function leerAnalisisLenguaje(value: unknown): AnalisisLenguajeAutomata | undefined {
+  const record = comoRegistro(value);
+  if (!record) return undefined;
+  const name = leerTexto(record.name);
+  const description = leerTexto(record.description);
+  const acceptedLanguage = leerTexto(record.acceptedLanguage);
+  const processedWord = leerArregloTextos(record.processedWord);
+  const finalState = leerTexto(record.finalState);
+  const result = leerTexto(record.result);
+  const responsibility = leerTexto(record.responsibility);
+  if (!name || !description || !acceptedLanguage || !processedWord || !finalState || !responsibility) return undefined;
+  if (result !== "ACCEPTED" && result !== "REJECTED" && result !== "NOT_EVALUATED") return undefined;
+  return { name, description, acceptedLanguage, processedWord, finalState, result, responsibility };
 }
 
 function leerDefinicionAutomata(value: unknown): DefinicionAutomata | undefined {

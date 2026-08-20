@@ -64,6 +64,16 @@ export interface DefinicionAutomata {
   sinkState?: string;
 }
 
+export interface AnalisisLenguajeAutomata {
+  name: string;
+  description: string;
+  acceptedLanguage: string;
+  processedWord: string[];
+  finalState: string;
+  result: "ACCEPTED" | "REJECTED" | "NOT_EVALUATED";
+  responsibility: string;
+}
+
 export interface RespuestaSimulacion {
   delivered: boolean;
   networkAccepted: boolean;
@@ -78,4 +88,10 @@ export interface RespuestaSimulacion {
   networkAutomataTrace: TransicionAutomata[];
   protocolAutomata?: DefinicionAutomata;
   protocolAutomataTrace: TransicionAutomata[];
+  revisedNetworkAutomata?: DefinicionAutomata;
+  revisedNetworkAutomataTrace?: TransicionAutomata[];
+  revisedProtocolAutomata?: DefinicionAutomata;
+  revisedProtocolAutomataTrace?: TransicionAutomata[];
+  revisedNetworkLanguage?: AnalisisLenguajeAutomata;
+  revisedProtocolLanguage?: AnalisisLenguajeAutomata;
 }
