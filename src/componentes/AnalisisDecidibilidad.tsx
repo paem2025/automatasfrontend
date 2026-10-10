@@ -6,15 +6,13 @@ import { formatearEtiquetaEstado, formatearSimboloTransicion } from "../utilidad
 interface PropiedadesAnalisisDecidibilidad {
   automata?: DefinicionAutomata;
   traza: TransicionAutomata[];
-  versionModelo: "original" | "revised";
 }
 
 type OrigenPalabra = "simulacion" | "personalizada";
 
 export default function AnalisisDecidibilidad({
   automata,
-  traza,
-  versionModelo
+  traza
 }: PropiedadesAnalisisDecidibilidad) {
   const [origenPalabra, setOrigenPalabra] = useState<OrigenPalabra>("simulacion");
   const [palabraPersonalizada, setPalabraPersonalizada] = useState<string[]>([]);
@@ -39,7 +37,6 @@ export default function AnalisisDecidibilidad({
     : automata.alphabet[0] ?? "";
   const palabraAnalizada = origenPalabra === "simulacion" ? palabraSimulacion : palabraPersonalizada;
   const analisis = analizarDecidibilidad(automata, palabraAnalizada);
-  const etiquetaVersion = versionModelo === "revised" ? "Versión revisada" : "Versión original";
 
   function agregarSimbolo() {
     if (simboloDisponible) {
@@ -54,7 +51,7 @@ export default function AnalisisDecidibilidad({
           <p className="decidibilidad-kicker">Problema de aceptación para AFD</p>
           <h3>¿El autómata B acepta la palabra w?</h3>
           <p>
-            Se analiza el AFD de red de la <strong>{etiquetaVersion.toLowerCase()}</strong>. {origenPalabra === "simulacion"
+            Se analiza el AFD de red utilizado por el sistema. {origenPalabra === "simulacion"
               ? "La simulación no se ejecuta nuevamente: su traza aporta los símbolos de w y el decisor vuelve a procesarlos desde el estado inicial."
               : "El decisor procesa desde el estado inicial la palabra construida con símbolos de su alfabeto, sin recalcular reglas de red."}
           </p>
@@ -62,7 +59,7 @@ export default function AnalisisDecidibilidad({
         <div className="decidibilidad-entrada" aria-label="Entrada formal del decisor">
           <span>Entrada formal</span>
           <code>⟨B, w⟩</code>
-          <small>B = {automata.name}</small>
+          <small>B = AFD de red</small>
         </div>
       </article>
 
@@ -72,7 +69,6 @@ export default function AnalisisDecidibilidad({
             <p className="decidibilidad-kicker">Origen de la palabra w</p>
             <h3>Elegí qué entrada procesará el decisor</h3>
           </div>
-          {versionModelo === "revised" && <span className="decidibilidad-recomendada">Modelo recomendado</span>}
         </header>
         <div className="decidibilidad-modos" role="group" aria-label="Origen de la palabra">
           <button
@@ -144,7 +140,6 @@ export default function AnalisisDecidibilidad({
             </p>
             <h3>w tiene {analisis.palabra.length} símbolos</h3>
           </div>
-          <span>{etiquetaVersion}</span>
         </header>
         <code>
           w = {analisis.palabra.length > 0

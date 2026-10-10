@@ -53,7 +53,6 @@ type VistaModal =
 type EscenarioSeleccionado = "success" | "failure" | "protocolFailure" | null;
 
 type ConfiguracionAlmacenada = SolicitudSimulacion;
-type VersionModelo = "original" | "revised";
 
 export default function PaginaSimulador() {
   const [initialConfiguration] = useState<ConfiguracionAlmacenada>(() =>
@@ -79,7 +78,6 @@ export default function PaginaSimulador() {
   const [validationErrors, setValidationErrors] = useState<ErroresCamposValidacion>({});
   const [validationSummary, setValidationSummary] = useState<string[]>([]);
   const [selectedScenario, setSelectedScenario] = useState<EscenarioSeleccionado>(null);
-  const [modelVersion, setModelVersion] = useState<VersionModelo>("original");
 
   const requestPayload = useMemo<SolicitudSimulacion>(
     () => ({
@@ -91,10 +89,8 @@ export default function PaginaSimulador() {
     [packet, pc1, pc2, router]
   );
 
-  const selectedNetworkAutomata =
-    modelVersion === "revised" ? result?.revisedNetworkAutomata : result?.networkAutomata;
-  const selectedNetworkTrace =
-    modelVersion === "revised" ? result?.revisedNetworkAutomataTrace ?? [] : result?.networkAutomataTrace ?? [];
+  const selectedNetworkAutomata = result?.revisedNetworkAutomata;
+  const selectedNetworkTrace = result?.revisedNetworkAutomataTrace ?? [];
 
   const playbackFrames = useMemo(() => {
     if (!result) {
@@ -282,26 +278,6 @@ export default function PaginaSimulador() {
         </p>
         {usarModoSimulado && <p className="mode-chip">Modo demo activo para pruebas visuales</p>}
       </header>
-
-      <section className="model-version-panel" aria-label="Version del modelo formal">
-        <div>
-          <p className="hero-kicker">Evolucion del proyecto</p>
-          <h2>{modelVersion === "original" ? "Version original" : "Version revisada"}</h2>
-          <p>
-            {modelVersion === "original"
-              ? "Conserva el modelo presentado inicialmente: el AFD de red tambien incluye transporte y puerto."
-              : "Separa responsabilidades: red procesa conectividad y ARP; protocolo procesa transporte, puerto y servicio. Tambien muestra el lenguaje y la palabra consumida."}
-          </p>
-        </div>
-        <div className="model-version-switch" role="group" aria-label="Elegir version">
-          <button className={modelVersion === "original" ? "is-active" : ""} type="button" onClick={() => setModelVersion("original")}>
-            Ver original
-          </button>
-          <button className={modelVersion === "revised" ? "is-active" : ""} type="button" onClick={() => setModelVersion("revised")}>
-            Ver revisada
-          </button>
-        </div>
-      </section>
 
       <DiagramaRed
         pc1={pc1}
@@ -620,9 +596,9 @@ export default function PaginaSimulador() {
       >
         <RecorridoAutomata
           automata={selectedNetworkAutomata}
-          title={`Recorrido del automata de red · ${modelVersion === "revised" ? "version revisada" : "version original"}`}
+          title="Recorrido del automata de red"
           transitions={selectedNetworkTrace}
-          languageAnalysis={modelVersion === "revised" ? result?.revisedNetworkLanguage : undefined}
+          languageAnalysis={result?.revisedNetworkLanguage}
         />
       </ModalEmergente>
 
@@ -636,7 +612,6 @@ export default function PaginaSimulador() {
         <AnalisisDecidibilidad
           automata={selectedNetworkAutomata}
           traza={selectedNetworkTrace}
-          versionModelo={modelVersion}
         />
       </ModalEmergente>
 
@@ -648,10 +623,10 @@ export default function PaginaSimulador() {
         onClose={() => setActiveModal(null)}
       >
         <RecorridoAutomata
-          automata={modelVersion === "revised" ? result?.revisedProtocolAutomata : result?.protocolAutomata}
-          title={`Recorrido del automata de protocolo · ${modelVersion === "revised" ? "version revisada" : "version original"}`}
-          transitions={modelVersion === "revised" ? result?.revisedProtocolAutomataTrace ?? [] : result?.protocolAutomataTrace ?? []}
-          languageAnalysis={modelVersion === "revised" ? result?.revisedProtocolLanguage : undefined}
+          automata={result?.revisedProtocolAutomata}
+          title="Recorrido del automata de protocolo"
+          transitions={result?.revisedProtocolAutomataTrace ?? []}
+          languageAnalysis={result?.revisedProtocolLanguage}
         />
       </ModalEmergente>
     </main>

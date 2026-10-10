@@ -90,23 +90,6 @@ body::before {
   font-size: 0.82rem;
 }
 
-.model-version-panel {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.25rem;
-  padding: 1rem 1.15rem;
-  border: 1px solid rgba(74, 199, 226, 0.3);
-  border-radius: 1rem;
-  background: linear-gradient(135deg, rgba(9, 28, 44, 0.94), rgba(18, 48, 68, 0.82));
-}
-
-.model-version-panel h2 { margin: 0.2rem 0 0.3rem; font-size: 1.15rem; }
-.model-version-panel p { margin: 0; color: var(--text-muted); line-height: 1.45; }
-.model-version-switch { display: flex; flex: 0 0 auto; gap: 0.4rem; padding: 0.3rem; border-radius: 0.72rem; background: rgba(4, 14, 24, 0.7); }
-.model-version-switch button { border: 1px solid rgba(126, 161, 202, 0.3); border-radius: 0.55rem; background: transparent; color: #bcd1e9; padding: 0.58rem 0.8rem; cursor: pointer; font-weight: 700; }
-.model-version-switch button.is-active { border-color: #39a2ff; background: rgba(57, 162, 255, 0.2); color: #fff; }
-
 .language-analysis { display: grid; gap: 0.8rem; padding: 1rem; border: 1px solid rgba(77, 196, 218, 0.28); border-radius: 0.85rem; background: rgba(5, 18, 30, 0.68); }
 .language-analysis > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .language-analysis h3, .language-analysis p { margin: 0.2rem 0 0; }
@@ -119,11 +102,6 @@ body::before {
 .language-result-accepted { color: var(--ok); }
 .language-result-rejected { color: var(--error); }
 .language-result-not_evaluated { color: var(--warn); }
-
-@media (max-width: 760px) {
-  .model-version-panel { align-items: stretch; flex-direction: column; }
-  .model-version-switch button { flex: 1; }
-}
 
 .panel {
   background: var(--panel);
@@ -692,17 +670,6 @@ body::before {
   gap: 1rem;
 }
 
-.decidibilidad-recomendada {
-  border: 1px solid rgba(54, 203, 145, 0.5);
-  border-radius: 999px;
-  background: rgba(22, 116, 80, 0.18);
-  color: #92ebc7;
-  padding: 0.3rem 0.65rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
 .decidibilidad-modos {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -800,15 +767,6 @@ body::before {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-}
-
-.decidibilidad-palabra header > span {
-  align-self: center;
-  border: 1px solid rgba(57, 162, 255, 0.4);
-  border-radius: 999px;
-  color: #bfe3ff;
-  padding: 0.28rem 0.6rem;
-  font-size: 0.75rem;
 }
 
 .decidibilidad-palabra > code {
