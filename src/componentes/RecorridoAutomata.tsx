@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AnalisisLenguajeAutomata, DefinicionAutomata, TransicionDefinicionAutomata, TransicionAutomata } from "../tipos/simulacion";
-import { formatearEstadoAutomata, formatearTransicionAutomata, formatearSimboloTransicion } from "../utilidades/etiquetasVisuales";
+import { formatearEstadoAutomata, formatearSimboloTransicion } from "../utilidades/etiquetasVisuales";
 import AutomataResultadoFormal from "./AutomataResultadoFormal";
 import GrafoAutomata from "./GrafoAutomata";
 
@@ -12,7 +12,7 @@ interface PropiedadesRecorridoAutomata {
 }
 
 export default function RecorridoAutomata({ automata, title, transitions, languageAnalysis }: PropiedadesRecorridoAutomata) {
-  const [activeView, setActiveView] = useState<"graph" | "formal" | "trace" | "language">("graph");
+  const [activeView, setActiveView] = useState<"graph" | "formal" | "language">("graph");
   const [isDiagramOpen, setIsDiagramOpen] = useState(false);
   const rejectionTransitions =
     automata?.transitions.filter((transition) => !transition.implicit && esEstadoRechazo(transition.to)) ?? [];
@@ -45,13 +45,6 @@ export default function RecorridoAutomata({ automata, title, transitions, langua
             >
               Vista formal
             </button>
-            <button
-              className={`automata-view-tab ${activeView === "trace" ? "automata-view-tab-active" : ""}`}
-              type="button"
-              onClick={() => setActiveView("trace")}
-            >
-              Recorrido
-            </button>
             {languageAnalysis && (
               <button
                 className={`automata-view-tab ${activeView === "language" ? "automata-view-tab-active" : ""}`}
@@ -68,7 +61,7 @@ export default function RecorridoAutomata({ automata, title, transitions, langua
               {automata && (
                 <div className="automata-graph-toolbar">
                   <button className="automata-open-button" type="button" onClick={() => setIsDiagramOpen(true)}>
-                    Abrir automata completo
+                    Ver AFD completo
                   </button>
                 </div>
               )}
@@ -82,16 +75,6 @@ export default function RecorridoAutomata({ automata, title, transitions, langua
 
           {activeView === "formal" && (
             <AutomataResultadoFormal automata={automata} title={title} transitions={transitions} />
-          )}
-
-          {activeView === "trace" && (
-            <div className="automata-list automata-list-separated">
-              {transitions.map((transition, index) => (
-                <code className={`automata-line automata-${transition.status}`} key={`${transition.from}-${transition.to}-${index}`}>
-                  {formatearTransicionAutomata(transition)}
-                </code>
-              ))}
-            </div>
           )}
 
           {activeView === "language" && languageAnalysis && (
