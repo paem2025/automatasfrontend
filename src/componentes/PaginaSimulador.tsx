@@ -33,6 +33,7 @@ import FormularioConfigRouter from "./FormularioConfigRouter";
 import ResultadoSimulacion from "./ResultadoSimulacion";
 import LineaTiempoPasos from "./LineaTiempoPasos";
 import ReproduccionTransiciones from "./ReproduccionTransiciones";
+import AnalisisDecidibilidad from "./AnalisisDecidibilidad";
 
 const usarModoSimulado = import.meta.env.VITE_USE_MOCK === "true";
 const CLAVE_ALMACENAMIENTO_CONFIGURACION = "simulador_automatas_red_config_v1";
@@ -44,6 +45,7 @@ type VistaModal =
   | "steps"
   | "networkAutomata"
   | "protocolAutomata"
+  | "decidabilityAnalysis"
   | "scenarioComparison"
   | "errorDetails"
   | null;
@@ -88,6 +90,11 @@ export default function PaginaSimulador() {
     }),
     [packet, pc1, pc2, router]
   );
+
+  const selectedNetworkAutomata =
+    modelVersion === "revised" ? result?.revisedNetworkAutomata : result?.networkAutomata;
+  const selectedNetworkTrace =
+    modelVersion === "revised" ? result?.revisedNetworkAutomataTrace ?? [] : result?.networkAutomataTrace ?? [];
 
   const playbackFrames = useMemo(() => {
     if (!result) {
@@ -410,6 +417,9 @@ export default function PaginaSimulador() {
           <button className="hub-button" type="button" disabled={!result} onClick={() => setActiveModal("protocolAutomata")}>
             Automata de protocolo
           </button>
+          <button className="hub-button decidability-button" type="button" disabled={!result} onClick={() => setActiveModal("decidabilityAnalysis")}>
+            Análisis de decidibilidad
+          </button>
           <button className="hub-button" type="button" disabled={!result && !apiError} onClick={exportTextReport}>
             Exportar TXT
           </button>
@@ -609,10 +619,24 @@ export default function PaginaSimulador() {
         onClose={() => setActiveModal(null)}
       >
         <RecorridoAutomata
-          automata={modelVersion === "revised" ? result?.revisedNetworkAutomata : result?.networkAutomata}
+          automata={selectedNetworkAutomata}
           title={`Recorrido del automata de red · ${modelVersion === "revised" ? "version revisada" : "version original"}`}
-          transitions={modelVersion === "revised" ? result?.revisedNetworkAutomataTrace ?? [] : result?.networkAutomataTrace ?? []}
+          transitions={selectedNetworkTrace}
           languageAnalysis={modelVersion === "revised" ? result?.revisedNetworkLanguage : undefined}
+        />
+      </ModalEmergente>
+
+      <ModalEmergente
+        open={activeModal === "decidabilityAnalysis"}
+        title="Análisis de Decidibilidad"
+        subtitle="Decide si el AFD de red acepta la palabra generada por la simulación actual."
+        size="xl"
+        onClose={() => setActiveModal(null)}
+      >
+        <AnalisisDecidibilidad
+          automata={selectedNetworkAutomata}
+          traza={selectedNetworkTrace}
+          versionModelo={modelVersion}
         />
       </ModalEmergente>
 

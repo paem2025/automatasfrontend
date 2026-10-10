@@ -593,6 +593,293 @@ body::before {
   background: rgba(57, 162, 255, 0.16);
 }
 
+.decidability-button {
+  border-color: rgba(178, 132, 255, 0.58);
+  background: rgba(118, 72, 194, 0.18);
+}
+
+.decidabilidad-panel {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.decidibilidad-kicker {
+  margin: 0 0 0.25rem;
+  color: #91cfff;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.decidibilidad-problema,
+.decidibilidad-palabra,
+.decidibilidad-ejecucion,
+.decidibilidad-terminacion,
+.decidibilidad-conclusion,
+.decidibilidad-vacia {
+  border: 1px solid rgba(126, 161, 202, 0.28);
+  border-radius: 0.85rem;
+  background: rgba(6, 19, 31, 0.72);
+  padding: 1rem;
+}
+
+.decidibilidad-problema {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, 0.42fr);
+  gap: 1rem;
+}
+
+.decidibilidad-problema h3,
+.decidibilidad-palabra h3,
+.decidibilidad-ejecucion h3,
+.decidibilidad-terminacion h3,
+.decidibilidad-conclusion h3,
+.decidibilidad-vacia h3 {
+  margin: 0;
+}
+
+.decidibilidad-problema p,
+.decidibilidad-terminacion > p,
+.decidibilidad-conclusion p,
+.decidibilidad-vacia p {
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+.decidibilidad-entrada {
+  display: grid;
+  place-content: center;
+  gap: 0.35rem;
+  border: 1px solid rgba(178, 132, 255, 0.42);
+  border-radius: 0.72rem;
+  background: rgba(84, 49, 138, 0.18);
+  min-height: 8rem;
+  padding: 0.8rem;
+  text-align: center;
+}
+
+.decidibilidad-entrada span,
+.decidibilidad-evaluacion span,
+.decidibilidad-contadores span {
+  color: #9bb5d1;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+}
+
+.decidibilidad-entrada code {
+  color: #f0e6ff;
+  font-size: 1.65rem;
+  font-weight: 700;
+}
+
+.decidibilidad-entrada small {
+  color: #b7c9dc;
+}
+
+.decidibilidad-palabra header,
+.decidibilidad-ejecucion header,
+.decidibilidad-terminacion header,
+.decidibilidad-conclusion {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.decidibilidad-palabra header > span {
+  align-self: center;
+  border: 1px solid rgba(57, 162, 255, 0.4);
+  border-radius: 999px;
+  color: #bfe3ff;
+  padding: 0.28rem 0.6rem;
+  font-size: 0.75rem;
+}
+
+.decidibilidad-palabra > code {
+  display: block;
+  margin-top: 0.8rem;
+  border-radius: 0.62rem;
+  background: rgba(2, 12, 21, 0.8);
+  color: #d9edff;
+  line-height: 1.65;
+  overflow-x: auto;
+  padding: 0.75rem;
+  white-space: normal;
+}
+
+.decidibilidad-tabla-contenedor {
+  margin-top: 0.8rem;
+  overflow-x: auto;
+}
+
+.decidibilidad-tabla-contenedor table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 42rem;
+}
+
+.decidibilidad-tabla-contenedor th,
+.decidibilidad-tabla-contenedor td {
+  border-bottom: 1px solid rgba(126, 161, 202, 0.2);
+  padding: 0.65rem 0.7rem;
+  text-align: left;
+}
+
+.decidibilidad-tabla-contenedor th {
+  background: rgba(32, 72, 103, 0.55);
+  color: #ddecff;
+  font-size: 0.77rem;
+  text-transform: uppercase;
+}
+
+.decidibilidad-tabla-contenedor td:first-child {
+  color: #8fcfff;
+  font-weight: 700;
+  width: 4.5rem;
+}
+
+.decidibilidad-tabla-contenedor code {
+  color: #d8eaff;
+  white-space: normal;
+}
+
+.decidibilidad-evaluacion {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.decidibilidad-evaluacion article,
+.decidibilidad-contadores article {
+  display: grid;
+  gap: 0.3rem;
+  border: 1px solid rgba(126, 161, 202, 0.25);
+  border-radius: 0.72rem;
+  background: rgba(9, 27, 42, 0.8);
+  padding: 0.8rem;
+}
+
+.decidibilidad-evaluacion strong {
+  line-height: 1.35;
+}
+
+.decidibilidad-evaluacion code {
+  color: #9fc6e9;
+  font-size: 0.78rem;
+}
+
+.decidibilidad-evaluacion .evaluacion-acepta {
+  border-color: rgba(54, 203, 145, 0.58);
+  background: rgba(22, 116, 80, 0.2);
+}
+
+.decidibilidad-evaluacion .evaluacion-rechaza {
+  border-color: rgba(255, 107, 107, 0.58);
+  background: rgba(137, 42, 48, 0.2);
+}
+
+.decidibilidad-contadores {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-top: 0.8rem;
+}
+
+.decidibilidad-contadores article {
+  text-align: center;
+}
+
+.decidibilidad-contadores strong {
+  color: #edf7ff;
+  font-size: 1.65rem;
+}
+
+.decidibilidad-contadores small {
+  color: #91a9c2;
+}
+
+.decidibilidad-conclusion {
+  align-items: center;
+}
+
+.decidibilidad-conclusion > div {
+  max-width: 55%;
+}
+
+.decidibilidad-conclusion h3 {
+  font-size: 1.45rem;
+}
+
+.decidibilidad-conclusion dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(10rem, 1fr));
+  gap: 0.45rem;
+  margin: 0;
+  min-width: 42%;
+}
+
+.decidibilidad-conclusion dl div {
+  border-radius: 0.55rem;
+  background: rgba(5, 17, 28, 0.62);
+  padding: 0.55rem 0.65rem;
+}
+
+.decidibilidad-conclusion dt {
+  color: #96aec7;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+}
+
+.decidibilidad-conclusion dd {
+  margin: 0.22rem 0 0;
+  font-weight: 700;
+}
+
+.decision-aceptar {
+  border-color: rgba(54, 203, 145, 0.58);
+  background: linear-gradient(135deg, rgba(20, 91, 67, 0.3), rgba(6, 19, 31, 0.78));
+}
+
+.decision-rechazar {
+  border-color: rgba(255, 107, 107, 0.58);
+  background: linear-gradient(135deg, rgba(111, 38, 45, 0.3), rgba(6, 19, 31, 0.78));
+}
+
+@media (max-width: 860px) {
+  .decidibilidad-problema,
+  .decidibilidad-conclusion {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .decidibilidad-evaluacion {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .decidibilidad-conclusion > div {
+    max-width: none;
+  }
+
+  .decidibilidad-conclusion dl {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .decidibilidad-palabra header,
+  .decidibilidad-ejecucion header,
+  .decidibilidad-terminacion header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .decidibilidad-evaluacion,
+  .decidibilidad-contadores,
+  .decidibilidad-conclusion dl {
+    grid-template-columns: 1fr;
+  }
+}
+
 .scenario-button {
   min-width: 8.9rem;
 }
