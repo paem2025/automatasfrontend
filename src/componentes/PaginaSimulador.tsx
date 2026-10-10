@@ -605,7 +605,7 @@ export default function PaginaSimulador() {
       <ModalEmergente
         open={activeModal === "decidabilityAnalysis"}
         title="Análisis de Decidibilidad"
-        subtitle="Decide si el AFD de red acepta la palabra generada por la simulación actual."
+        subtitle="Decide si el AFD de red acepta una palabra de entrada."
         size="xl"
         onClose={() => setActiveModal(null)}
       >
