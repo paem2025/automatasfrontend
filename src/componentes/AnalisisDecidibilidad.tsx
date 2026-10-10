@@ -1,3 +1,4 @@
+import { useMemo, useState } from "react";
 import { DefinicionAutomata, TransicionAutomata } from "../tipos/simulacion";
 import { analizarDecidibilidad } from "../utilidades/analizarDecidibilidad";
 import { formatearEtiquetaEstado, formatearSimboloTransicion } from "../utilidades/etiquetasVisuales";
@@ -8,11 +9,22 @@ interface PropiedadesAnalisisDecidibilidad {
   versionModelo: "original" | "revised";
 }
 
+type OrigenPalabra = "simulacion" | "personalizada";
+
 export default function AnalisisDecidibilidad({
   automata,
   traza,
   versionModelo
 }: PropiedadesAnalisisDecidibilidad) {
+  const [origenPalabra, setOrigenPalabra] = useState<OrigenPalabra>("simulacion");
+  const [palabraPersonalizada, setPalabraPersonalizada] = useState<string[]>([]);
+  const [simboloSeleccionado, setSimboloSeleccionado] = useState(automata?.alphabet[0] ?? "");
+
+  const palabraSimulacion = useMemo(
+    () => traza.map((transicion) => transicion.symbol),
+    [traza]
+  );
+
   if (!automata) {
     return (
       <section className="decidibilidad-vacia" role="status">
@@ -22,8 +34,18 @@ export default function AnalisisDecidibilidad({
     );
   }
 
-  const analisis = analizarDecidibilidad(automata, traza);
+  const simboloDisponible = automata.alphabet.includes(simboloSeleccionado)
+    ? simboloSeleccionado
+    : automata.alphabet[0] ?? "";
+  const palabraAnalizada = origenPalabra === "simulacion" ? palabraSimulacion : palabraPersonalizada;
+  const analisis = analizarDecidibilidad(automata, palabraAnalizada);
   const etiquetaVersion = versionModelo === "revised" ? "Versión revisada" : "Versión original";
+
+  function agregarSimbolo() {
+    if (simboloDisponible) {
+      setPalabraPersonalizada((palabraActual) => [...palabraActual, simboloDisponible]);
+    }
+  }
 
   return (
     <section className="decidibilidad-panel">
@@ -32,8 +54,9 @@ export default function AnalisisDecidibilidad({
           <p className="decidibilidad-kicker">Problema de aceptación para AFD</p>
           <h3>¿El autómata B acepta la palabra w?</h3>
           <p>
-            Se analiza el AFD de red de la <strong>{etiquetaVersion.toLowerCase()}</strong>. La simulación no se
-            ejecuta nuevamente: se interpretan formalmente el autómata y la traza ya obtenidos.
+            Se analiza el AFD de red de la <strong>{etiquetaVersion.toLowerCase()}</strong>. {origenPalabra === "simulacion"
+              ? "La simulación no se ejecuta nuevamente: su traza aporta los símbolos de w y el decisor vuelve a procesarlos desde el estado inicial."
+              : "El decisor procesa desde el estado inicial la palabra construida con símbolos de su alfabeto, sin recalcular reglas de red."}
           </p>
         </div>
         <div className="decidibilidad-entrada" aria-label="Entrada formal del decisor">
@@ -43,17 +66,89 @@ export default function AnalisisDecidibilidad({
         </div>
       </article>
 
+      <section className="decidibilidad-origen">
+        <header>
+          <div>
+            <p className="decidibilidad-kicker">Origen de la palabra w</p>
+            <h3>Elegí qué entrada procesará el decisor</h3>
+          </div>
+          {versionModelo === "revised" && <span className="decidibilidad-recomendada">Modelo recomendado</span>}
+        </header>
+        <div className="decidibilidad-modos" role="group" aria-label="Origen de la palabra">
+          <button
+            className={origenPalabra === "simulacion" ? "is-active" : ""}
+            type="button"
+            onClick={() => setOrigenPalabra("simulacion")}
+          >
+            Palabra de la simulación actual
+          </button>
+          <button
+            className={origenPalabra === "personalizada" ? "is-active" : ""}
+            type="button"
+            onClick={() => setOrigenPalabra("personalizada")}
+          >
+            Palabra personalizada
+          </button>
+        </div>
+
+        <div className="decidibilidad-alfabeto">
+          <strong>Alfabeto del AFD</strong>
+          <code>{`Σ = { ${automata.alphabet.join(", ")} }`}</code>
+        </div>
+
+        {origenPalabra === "personalizada" && (
+          <div className="constructor-palabra">
+            <div className="constructor-palabra-controles">
+              <label htmlFor="simbolo-decidibilidad">Símbolo de Σ</label>
+              <select
+                id="simbolo-decidibilidad"
+                value={simboloDisponible}
+                onChange={(event) => setSimboloSeleccionado(event.target.value)}
+              >
+                {automata.alphabet.map((simbolo) => (
+                  <option key={simbolo} value={simbolo}>
+                    {simbolo}
+                  </option>
+                ))}
+              </select>
+              <button type="button" onClick={agregarSimbolo} disabled={!simboloDisponible}>
+                Agregar símbolo
+              </button>
+              <button
+                type="button"
+                onClick={() => setPalabraPersonalizada((palabraActual) => palabraActual.slice(0, -1))}
+                disabled={palabraPersonalizada.length === 0}
+              >
+                Quitar último
+              </button>
+              <button
+                type="button"
+                onClick={() => setPalabraPersonalizada([])}
+                disabled={palabraPersonalizada.length === 0}
+              >
+                Limpiar
+              </button>
+            </div>
+            <p>
+              No se admite texto libre: cada símbolo se obtiene dinámicamente de <strong>Σ</strong>.
+            </p>
+          </div>
+        )}
+      </section>
+
       <article className="decidibilidad-palabra">
         <header>
           <div>
-            <p className="decidibilidad-kicker">Palabra generada por la simulacion</p>
+            <p className="decidibilidad-kicker">
+              {origenPalabra === "simulacion" ? "Palabra generada por la simulación" : "Palabra construida por el usuario"}
+            </p>
             <h3>w tiene {analisis.palabra.length} símbolos</h3>
           </div>
           <span>{etiquetaVersion}</span>
         </header>
         <code>
           w = {analisis.palabra.length > 0
-            ? analisis.palabra.map(formatearSimboloTransicion).join(" → ")
+            ? analisis.palabra.join(" → ")
             : "ε"}
         </code>
       </article>
@@ -78,7 +173,10 @@ export default function AnalisisDecidibilidad({
                 <tr key={`${paso.paso}-${paso.estadoActual}-${paso.simboloLeido}`}>
                   <td>{paso.paso}</td>
                   <td><code>{formatearEtiquetaEstado(paso.estadoActual)}</code></td>
-                  <td><code>{formatearSimboloTransicion(paso.simboloLeido)}</code></td>
+                  <td>
+                    <code>{paso.simboloLeido}</code>
+                    <small>{formatearSimboloTransicion(paso.simboloLeido)}</small>
+                  </td>
                   <td><code>{formatearEtiquetaEstado(paso.nuevoEstado)}</code></td>
                 </tr>
               ))}
@@ -113,7 +211,7 @@ export default function AnalisisDecidibilidad({
           <strong>
             {analisis.perteneceAFinales ? "El estado pertenece a F" : "El estado no pertenece a F"}
           </strong>
-          <code>{analisis.decision}</code>
+          <code>{`${analisis.estadoAlcanzado} ${analisis.perteneceAFinales ? "∈" : "∉"} F`}</code>
         </article>
       </section>
 

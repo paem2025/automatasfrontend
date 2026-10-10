@@ -613,6 +613,7 @@ body::before {
 }
 
 .decidibilidad-problema,
+.decidibilidad-origen,
 .decidibilidad-palabra,
 .decidibilidad-ejecucion,
 .decidibilidad-terminacion,
@@ -631,6 +632,7 @@ body::before {
 }
 
 .decidibilidad-problema h3,
+.decidibilidad-origen h3,
 .decidibilidad-palabra h3,
 .decidibilidad-ejecucion h3,
 .decidibilidad-terminacion h3,
@@ -640,6 +642,7 @@ body::before {
 }
 
 .decidibilidad-problema p,
+.decidibilidad-origen p,
 .decidibilidad-terminacion > p,
 .decidibilidad-conclusion p,
 .decidibilidad-vacia p {
@@ -675,6 +678,119 @@ body::before {
 
 .decidibilidad-entrada small {
   color: #b7c9dc;
+}
+
+.decidibilidad-origen {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.decidibilidad-origen > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.decidibilidad-recomendada {
+  border: 1px solid rgba(54, 203, 145, 0.5);
+  border-radius: 999px;
+  background: rgba(22, 116, 80, 0.18);
+  color: #92ebc7;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.decidibilidad-modos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+  border-radius: 0.72rem;
+  background: rgba(2, 12, 21, 0.62);
+  padding: 0.35rem;
+}
+
+.decidibilidad-modos button,
+.constructor-palabra button,
+.constructor-palabra select {
+  border: 1px solid rgba(126, 161, 202, 0.32);
+  border-radius: 0.58rem;
+  background: rgba(14, 37, 56, 0.8);
+  color: #dcecff;
+  min-height: 2.7rem;
+  padding: 0.58rem 0.72rem;
+}
+
+.decidibilidad-modos button,
+.constructor-palabra button {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.decidibilidad-modos button.is-active {
+  border-color: rgba(178, 132, 255, 0.72);
+  background: rgba(118, 72, 194, 0.3);
+  color: #fff;
+}
+
+.decidibilidad-modos button:disabled,
+.constructor-palabra button:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+.decidibilidad-alfabeto {
+  display: grid;
+  gap: 0.45rem;
+  border-left: 3px solid rgba(57, 162, 255, 0.7);
+  border-radius: 0.5rem;
+  background: rgba(8, 26, 42, 0.78);
+  padding: 0.75rem;
+}
+
+.decidibilidad-alfabeto code {
+  color: #bcdfff;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.constructor-palabra {
+  display: grid;
+  gap: 0.35rem;
+  border: 1px solid rgba(178, 132, 255, 0.35);
+  border-radius: 0.72rem;
+  background: rgba(84, 49, 138, 0.12);
+  padding: 0.8rem;
+}
+
+.constructor-palabra-controles {
+  display: grid;
+  grid-template-columns: minmax(11rem, 1.5fr) auto auto auto;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.constructor-palabra-controles label {
+  grid-column: 1;
+  color: #a9bdd3;
+  font-size: 0.78rem;
+}
+
+.constructor-palabra-controles select {
+  grid-column: 1;
+  grid-row: 2;
+  width: 100%;
+}
+
+.constructor-palabra-controles button {
+  grid-row: 2;
+}
+
+.constructor-palabra > p {
+  margin: 0.3rem 0 0;
+  font-size: 0.82rem;
 }
 
 .decidibilidad-palabra header,
@@ -741,6 +857,12 @@ body::before {
 .decidibilidad-tabla-contenedor code {
   color: #d8eaff;
   white-space: normal;
+}
+
+.decidibilidad-tabla-contenedor td small {
+  display: block;
+  margin-top: 0.2rem;
+  color: #91a9c2;
 }
 
 .decidibilidad-evaluacion {
@@ -863,6 +985,19 @@ body::before {
   .decidibilidad-conclusion dl {
     min-width: 0;
   }
+
+  .constructor-palabra-controles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .constructor-palabra-controles label,
+  .constructor-palabra-controles select {
+    grid-column: 1 / -1;
+  }
+
+  .constructor-palabra-controles button {
+    grid-row: auto;
+  }
 }
 
 @media (max-width: 560px) {
@@ -877,6 +1012,20 @@ body::before {
   .decidibilidad-contadores,
   .decidibilidad-conclusion dl {
     grid-template-columns: 1fr;
+  }
+
+  .decidibilidad-origen > header {
+    flex-direction: column;
+  }
+
+  .decidibilidad-modos,
+  .constructor-palabra-controles {
+    grid-template-columns: 1fr;
+  }
+
+  .constructor-palabra-controles label,
+  .constructor-palabra-controles select {
+    grid-column: 1;
   }
 }
 

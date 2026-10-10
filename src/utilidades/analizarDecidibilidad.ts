@@ -1,4 +1,4 @@
-import { DefinicionAutomata, TransicionAutomata } from "../tipos/simulacion";
+import { DefinicionAutomata } from "../tipos/simulacion";
 
 export interface PasoDecisor {
   paso: number;
@@ -26,9 +26,8 @@ export interface ResultadoAnalisisDecidibilidad {
 
 export function analizarDecidibilidad(
   automata: DefinicionAutomata,
-  traza: TransicionAutomata[]
+  palabra: string[]
 ): ResultadoAnalisisDecidibilidad {
-  const palabra = traza.map((transicion) => transicion.symbol);
   const pasos: PasoDecisor[] = [];
   let estadoAlcanzado = automata.initialState;
 
@@ -57,7 +56,7 @@ export function analizarDecidibilidad(
   const produjoRespuesta = seDetuvo;
 
   return {
-    palabra,
+    palabra: [...palabra],
     estadoInicial: automata.initialState,
     estadoAlcanzado,
     estadosFinales: [...automata.finalStates],

@@ -13,18 +13,16 @@ const automata: DefinicionAutomata = {
   transitions: [
     { from: "q0", symbol: "IP_OK", to: "q1" },
     { from: "q1", symbol: "RUTA_OK", to: "qFinal" },
-    { from: "q0", symbol: "IP_INVALIDA", to: "qError" }
+    { from: "q0", symbol: "IP_INVALIDA", to: "qError" },
+    { from: "qError", symbol: "IP_OK", to: "qError", implicit: true },
+    { from: "qError", symbol: "RUTA_OK", to: "qError", implicit: true },
+    { from: "qError", symbol: "IP_INVALIDA", to: "qError", implicit: true }
   ]
 };
 
 describe("analizarDecidibilidad", () => {
   it("acepta cuando el ultimo estado pertenece a F y el decisor termina", () => {
-    const traza: TransicionAutomata[] = [
-      { from: "q0", symbol: "IP_OK", to: "q1", status: "ok" },
-      { from: "q1", symbol: "RUTA_OK", to: "qFinal", status: "ok" }
-    ];
-
-    const resultado = analizarDecidibilidad(automata, traza);
+    const resultado = analizarDecidibilidad(automata, ["IP_OK", "RUTA_OK"]);
 
     expect(resultado.palabra).toEqual(["IP_OK", "RUTA_OK"]);
     expect(resultado.estadoAlcanzado).toBe("qFinal");
@@ -36,11 +34,7 @@ describe("analizarDecidibilidad", () => {
   });
 
   it("rechaza fuera de F sin confundir rechazo con indecidibilidad", () => {
-    const traza: TransicionAutomata[] = [
-      { from: "q0", symbol: "IP_INVALIDA", to: "qError", status: "error" }
-    ];
-
-    const resultado = analizarDecidibilidad(automata, traza);
+    const resultado = analizarDecidibilidad(automata, ["IP_INVALIDA"]);
 
     expect(resultado.estadoAlcanzado).toBe("qError");
     expect(resultado.perteneceAFinales).toBe(false);
@@ -49,5 +43,33 @@ describe("analizarDecidibilidad", () => {
     expect(resultado.produjoRespuesta).toBe(true);
     expect(resultado.decidible).toBe(true);
     expect(resultado.cantidadPasos).toBe(1);
+  });
+
+  it("procesa una palabra personalizada con varios simbolos usando delta", () => {
+    const resultado = analizarDecidibilidad(automata, ["IP_INVALIDA", "IP_OK", "RUTA_OK"]);
+
+    expect(resultado.pasos).toEqual([
+      { paso: 1, estadoActual: "q0", simboloLeido: "IP_INVALIDA", nuevoEstado: "qError" },
+      { paso: 2, estadoActual: "qError", simboloLeido: "IP_OK", nuevoEstado: "qError" },
+      { paso: 3, estadoActual: "qError", simboloLeido: "RUTA_OK", nuevoEstado: "qError" }
+    ]);
+    expect(resultado.estadoAlcanzado).toBe("qError");
+    expect(resultado.decision).toBe("RECHAZAR");
+    expect(resultado.seDetuvo).toBe(true);
+    expect(resultado.decidible).toBe(true);
+  });
+
+  it("convierte la traza existente en palabra y usa el mismo decisor", () => {
+    const traza: TransicionAutomata[] = [
+      { from: "estado-ignorado", symbol: "IP_OK", to: "estado-ignorado", status: "ok" },
+      { from: "estado-ignorado", symbol: "RUTA_OK", to: "estado-ignorado", status: "ok" }
+    ];
+
+    const resultado = analizarDecidibilidad(automata, traza.map((paso) => paso.symbol));
+
+    expect(resultado.palabra).toEqual(["IP_OK", "RUTA_OK"]);
+    expect(resultado.pasos[0]).toMatchObject({ estadoActual: "q0", nuevoEstado: "q1" });
+    expect(resultado.estadoAlcanzado).toBe("qFinal");
+    expect(resultado.decision).toBe("ACEPTAR");
   });
 });
