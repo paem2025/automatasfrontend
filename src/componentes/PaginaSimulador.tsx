@@ -31,7 +31,6 @@ import FormularioConfigPc from "./FormularioConfigPc";
 import ModalEmergente from "./ModalEmergente";
 import FormularioConfigRouter from "./FormularioConfigRouter";
 import ResultadoSimulacion from "./ResultadoSimulacion";
-import LineaTiempoPasos from "./LineaTiempoPasos";
 import ReproduccionTransiciones from "./ReproduccionTransiciones";
 import AnalisisDecidibilidad from "./AnalisisDecidibilidad";
 
@@ -42,7 +41,6 @@ type VistaModal =
   | "config"
   | "playback"
   | "result"
-  | "steps"
   | "networkAutomata"
   | "protocolAutomata"
   | "decidabilityAnalysis"
@@ -384,9 +382,6 @@ export default function PaginaSimulador() {
           <button className="hub-button" type="button" disabled={!hasErrorDetails} onClick={() => setActiveModal("errorDetails")}>
             Explicar error
           </button>
-          <button className="hub-button" type="button" disabled={!result} onClick={() => setActiveModal("steps")}>
-            Ver pasos
-          </button>
           <button className="hub-button" type="button" disabled={!result} onClick={() => setActiveModal("networkAutomata")}>
             Automata de red
           </button>
@@ -565,16 +560,6 @@ export default function PaginaSimulador() {
           onOpenNetworkAutomata={() => setActiveModal("networkAutomata")}
           onOpenProtocolAutomata={() => setActiveModal("protocolAutomata")}
         />
-      </ModalEmergente>
-
-      <ModalEmergente
-        open={activeModal === "steps"}
-        title="Pasos Explicados"
-        subtitle="Detalle educativo de cada verificacion realizada."
-        size="lg"
-        onClose={() => setActiveModal(null)}
-      >
-        <LineaTiempoPasos steps={result?.steps ?? []} />
       </ModalEmergente>
 
       <ModalEmergente

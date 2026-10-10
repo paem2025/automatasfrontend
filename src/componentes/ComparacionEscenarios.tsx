@@ -80,7 +80,7 @@ export default function ComparacionEscenarios() {
             <code>pTcpClosed</code>.
           </p>
           <p>
-            <strong>Error de red:</strong> PC2 alcanza <code>q9</code>, la transición{" "}
+            <strong>Error de red:</strong> PC2 alcanza <code>q8</code>, la transición{" "}
             <code>GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER</code> conduce a <code>qError</code>.
           </p>
           <p>

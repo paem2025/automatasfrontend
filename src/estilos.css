@@ -2164,49 +2164,6 @@ body::before {
   overflow-wrap: anywhere;
 }
 
-.timeline {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 0.48rem;
-}
-
-.timeline-item {
-  border-left: 4px solid rgba(129, 157, 190, 0.45);
-  border-radius: 0.25rem;
-  background: rgba(11, 28, 44, 0.72);
-  padding: 0.53rem 0.65rem;
-  font-size: 0.88rem;
-  line-height: 1.45;
-}
-
-.timeline-ok {
-  border-left-color: var(--ok);
-}
-
-.timeline-warn {
-  border-left-color: var(--warn);
-}
-
-.timeline-error {
-  border-left-color: var(--error);
-}
-
-.timeline-info {
-  border-left-color: var(--active);
-}
-
-.automata-list {
-  margin-top: 0.72rem;
-  display: grid;
-  gap: 0.42rem;
-}
-
-.automata-list-separated {
-  margin-top: 0;
-}
-
 .automata-view-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -2265,29 +2222,6 @@ body::before {
   border-color: rgba(70, 202, 236, 0.78);
   background: rgba(16, 105, 162, 0.62);
   transform: translateY(-1px);
-}
-
-.automata-line {
-  padding: 0.5rem 0.6rem;
-  border: 1px solid rgba(127, 160, 197, 0.35);
-  background: rgba(6, 20, 33, 0.85);
-  border-radius: 0.58rem;
-  font-size: 0.77rem;
-  line-height: 1.38;
-  color: #d5e7ff;
-  overflow-x: auto;
-}
-
-.automata-ok {
-  border-color: rgba(54, 203, 145, 0.5);
-}
-
-.automata-error {
-  border-color: rgba(255, 107, 107, 0.52);
-}
-
-.automata-neutral {
-  border-color: rgba(127, 160, 197, 0.35);
 }
 
 .formal-result-card {
