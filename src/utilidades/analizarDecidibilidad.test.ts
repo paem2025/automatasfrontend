@@ -45,6 +45,18 @@ describe("analizarDecidibilidad", () => {
     expect(resultado.cantidadPasos).toBe(1);
   });
 
+  it("analiza epsilon comprobando directamente si el estado inicial pertenece a F", () => {
+    const resultado = analizarDecidibilidad(automata, []);
+
+    expect(resultado.palabra).toEqual([]);
+    expect(resultado.estadoInicial).toBe("q0");
+    expect(resultado.estadoAlcanzado).toBe("q0");
+    expect(resultado.pasos).toEqual([]);
+    expect(resultado.decision).toBe("RECHAZAR");
+    expect(resultado.seDetuvo).toBe(true);
+    expect(resultado.decidible).toBe(true);
+  });
+
   it("procesa una palabra personalizada con varios simbolos usando delta", () => {
     const resultado = analizarDecidibilidad(automata, ["IP_INVALIDA", "IP_OK", "RUTA_OK"]);
 

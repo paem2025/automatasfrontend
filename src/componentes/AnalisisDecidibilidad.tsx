@@ -1,7 +1,11 @@
-import { useMemo, useState } from "react";
+import { useMemo, useReducer, useState } from "react";
 import { DefinicionAutomata, TransicionAutomata } from "../tipos/simulacion";
 import { analizarDecidibilidad } from "../utilidades/analizarDecidibilidad";
 import { formatearEtiquetaEstado, formatearSimboloTransicion } from "../utilidades/etiquetasVisuales";
+import {
+  estadoInicialPalabraPersonalizada,
+  gestionarPalabraPersonalizada
+} from "../utilidades/gestionarPalabraPersonalizada";
 
 interface PropiedadesAnalisisDecidibilidad {
   automata?: DefinicionAutomata;
@@ -15,7 +19,10 @@ export default function AnalisisDecidibilidad({
   traza
 }: PropiedadesAnalisisDecidibilidad) {
   const [origenPalabra, setOrigenPalabra] = useState<OrigenPalabra>("simulacion");
-  const [palabraPersonalizada, setPalabraPersonalizada] = useState<string[]>([]);
+  const [estadoPalabraPersonalizada, actualizarPalabraPersonalizada] = useReducer(
+    gestionarPalabraPersonalizada,
+    estadoInicialPalabraPersonalizada
+  );
   const [simboloSeleccionado, setSimboloSeleccionado] = useState(automata?.alphabet[0] ?? "");
 
   const palabraSimulacion = useMemo(
@@ -35,12 +42,19 @@ export default function AnalisisDecidibilidad({
   const simboloDisponible = automata.alphabet.includes(simboloSeleccionado)
     ? simboloSeleccionado
     : automata.alphabet[0] ?? "";
-  const palabraAnalizada = origenPalabra === "simulacion" ? palabraSimulacion : palabraPersonalizada;
-  const analisis = analizarDecidibilidad(automata, palabraAnalizada);
+  const palabraAnalizada = origenPalabra === "simulacion"
+    ? palabraSimulacion
+    : estadoPalabraPersonalizada.palabraAnalizada;
+  const analisis = palabraAnalizada === null
+    ? null
+    : analizarDecidibilidad(automata, palabraAnalizada);
 
   function agregarSimbolo() {
     if (simboloDisponible) {
-      setPalabraPersonalizada((palabraActual) => [...palabraActual, simboloDisponible]);
+      actualizarPalabraPersonalizada({
+        tipo: "AGREGAR_SIMBOLO",
+        simbolo: simboloDisponible
+      });
     }
   }
 
@@ -112,26 +126,49 @@ export default function AnalisisDecidibilidad({
               </button>
               <button
                 type="button"
-                onClick={() => setPalabraPersonalizada((palabraActual) => palabraActual.slice(0, -1))}
-                disabled={palabraPersonalizada.length === 0}
+                onClick={() => actualizarPalabraPersonalizada({ tipo: "QUITAR_ULTIMO" })}
+                disabled={estadoPalabraPersonalizada.palabraEnEdicion.length === 0}
               >
                 Quitar último
               </button>
               <button
                 type="button"
-                onClick={() => setPalabraPersonalizada([])}
-                disabled={palabraPersonalizada.length === 0}
+                onClick={() => actualizarPalabraPersonalizada({ tipo: "LIMPIAR" })}
+                disabled={estadoPalabraPersonalizada.palabraEnEdicion.length === 0}
               >
                 Limpiar
+              </button>
+              <button
+                className="constructor-palabra-analizar"
+                type="button"
+                onClick={() => actualizarPalabraPersonalizada({ tipo: "ANALIZAR" })}
+              >
+                Analizar palabra
               </button>
             </div>
             <p>
               No se admite texto libre: cada símbolo se obtiene dinámicamente de <strong>Σ</strong>.
             </p>
+            <code className="constructor-palabra-borrador">
+              w = {estadoPalabraPersonalizada.palabraEnEdicion.length > 0
+                ? estadoPalabraPersonalizada.palabraEnEdicion.join(" → ")
+                : "ε"}
+            </code>
           </div>
         )}
       </section>
 
+      {analisis === null ? (
+        <section className="decidibilidad-pendiente" role="status">
+          <p className="decidibilidad-kicker">Análisis pendiente</p>
+          <h3>
+            {estadoPalabraPersonalizada.resultadoDesactualizado
+              ? "Palabra modificada"
+              : "La palabra todavía no fue analizada"}
+          </h3>
+          <p>Presioná <strong>Analizar palabra</strong> para obtener un nuevo resultado.</p>
+        </section>
+      ) : <>
       <article className="decidibilidad-palabra">
         <header>
           <div>
@@ -239,6 +276,7 @@ export default function AnalisisDecidibilidad({
           <div><dt>Resultado teórico</dt><dd>{analisis.decidible ? "PROBLEMA DECIDIBLE" : "NO DETERMINADO"}</dd></div>
         </dl>
       </section>
+      </>}
     </section>
   );
 }

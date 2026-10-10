@@ -596,7 +596,8 @@ body::before {
 .decidibilidad-ejecucion,
 .decidibilidad-terminacion,
 .decidibilidad-conclusion,
-.decidibilidad-vacia {
+.decidibilidad-vacia,
+.decidibilidad-pendiente {
   border: 1px solid rgba(126, 161, 202, 0.28);
   border-radius: 0.85rem;
   background: rgba(6, 19, 31, 0.72);
@@ -615,7 +616,8 @@ body::before {
 .decidibilidad-ejecucion h3,
 .decidibilidad-terminacion h3,
 .decidibilidad-conclusion h3,
-.decidibilidad-vacia h3 {
+.decidibilidad-vacia h3,
+.decidibilidad-pendiente h3 {
   margin: 0;
 }
 
@@ -623,7 +625,8 @@ body::before {
 .decidibilidad-origen p,
 .decidibilidad-terminacion > p,
 .decidibilidad-conclusion p,
-.decidibilidad-vacia p {
+.decidibilidad-vacia p,
+.decidibilidad-pendiente p {
   color: var(--text-muted);
   line-height: 1.55;
 }
@@ -734,7 +737,7 @@ body::before {
 
 .constructor-palabra-controles {
   display: grid;
-  grid-template-columns: minmax(11rem, 1.5fr) auto auto auto;
+  grid-template-columns: minmax(11rem, 1.5fr) repeat(4, auto);
   align-items: end;
   gap: 0.5rem;
 }
@@ -758,6 +761,26 @@ body::before {
 .constructor-palabra > p {
   margin: 0.3rem 0 0;
   font-size: 0.82rem;
+}
+
+.constructor-palabra .constructor-palabra-analizar {
+  border-color: rgba(178, 132, 255, 0.78);
+  background: rgba(118, 72, 194, 0.42);
+  color: #ffffff;
+}
+
+.constructor-palabra-borrador {
+  border-radius: 0.5rem;
+  background: rgba(2, 12, 21, 0.72);
+  color: #d9edff;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  padding: 0.65rem 0.75rem;
+}
+
+.decidibilidad-pendiente {
+  border-style: dashed;
+  background: rgba(8, 26, 42, 0.58);
 }
 
 .decidibilidad-palabra header,
