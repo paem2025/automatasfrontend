@@ -284,6 +284,27 @@ export default function AnalisisDecidibilidad({
           <article><span>|δ| = m</span><strong>{analisis.complejidad.tamanioEntrada.transiciones}</strong><small>transiciones</small></article>
         </div>
 
+        <div
+          className={`complejidad-validacion ${analisis.complejidad.validacionAfd.esAfdValido
+            ? "validacion-afd-correcta"
+            : "validacion-afd-error"}`}
+          role="status"
+        >
+          <div>
+            <strong>
+              {analisis.complejidad.validacionAfd.esAfdValido
+                ? "Definición formal validada"
+                : "La definición no cumple todos los requisitos de un AFD"}
+            </strong>
+            <p>Para cada par (q, a) debe existir exactamente una transición δ(q, a).</p>
+          </div>
+          <ul>
+            <li>Determinista: <strong>{analisis.complejidad.validacionAfd.esDeterminista ? "Sí" : "No"}</strong></li>
+            <li>Función δ total: <strong>{analisis.complejidad.validacionAfd.esTotal ? "Sí" : "No"}</strong></li>
+            <li>Estados y símbolos válidos: <strong>{analisis.complejidad.validacionAfd.referenciasValidas ? "Sí" : "No"}</strong></li>
+          </ul>
+        </div>
+
         <div className="complejidad-estrategias">
           <article className="complejidad-estrategia">
             <div>
@@ -308,9 +329,9 @@ export default function AnalisisDecidibilidad({
               <div><dt>Construcción del índice</dt><dd>{analisis.complejidad.indexado.entradasConstruidas}</dd></div>
               <div><dt>Consultas realizadas</dt><dd>{analisis.complejidad.indexado.consultas}</dd></div>
               <div><dt>Primera ejecución</dt><dd>{analisis.complejidad.indexado.operacionesPrimeraEjecucion}</dd></div>
-              <div><dt>Índice reutilizado</dt><dd>{analisis.complejidad.indexado.operacionesConIndiceReutilizado}</dd></div>
+              <div><dt>Si se reutiliza el índice</dt><dd>{analisis.complejidad.indexado.operacionesConIndiceReutilizado}</dd></div>
               <div><dt>Orden inicial</dt><dd>{analisis.complejidad.indexado.ordenPrimeraEjecucion}</dd></div>
-              <div><dt>Orden reutilizado</dt><dd>{analisis.complejidad.indexado.ordenConIndiceReutilizado}</dd></div>
+              <div><dt>Orden al reutilizarlo</dt><dd>{analisis.complejidad.indexado.ordenConIndiceReutilizado}</dd></div>
             </dl>
           </article>
         </div>
@@ -321,7 +342,9 @@ export default function AnalisisDecidibilidad({
             En este AFD concreto, m es constante y ambas estrategias crecen linealmente al aumentar |w|.
             En el problema general A<sub>AFD</sub>, B también forma parte de la entrada: m puede variar y la
             comparación es {analisis.complejidad.secuencial.orden} frente a {analisis.complejidad.indexado.ordenPrimeraEjecucion}.
-            Los conteos mostrados provienen de esta ejecución; no son tiempos estimados.
+            Para una sola palabra corta, construir el índice puede costar más que recorrer la lista; su ventaja
+            aparece con entradas mayores o cuando el mismo índice se reutiliza. Los conteos mostrados provienen
+            de esta ejecución y no son tiempos estimados.
           </p>
         </aside>
       </section>

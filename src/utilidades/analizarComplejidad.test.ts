@@ -3,7 +3,8 @@ import { DefinicionAutomata } from "../tipos/simulacion";
 import {
   analizarComplejidadDecisor,
   ejecutarDecisorIndexado,
-  ejecutarDecisorSecuencial
+  ejecutarDecisorSecuencial,
+  validarDefinicionAfd
 } from "./analizarComplejidad";
 
 const automata: DefinicionAutomata = {
@@ -65,6 +66,13 @@ describe("análisis de complejidad del decisor", () => {
       ordenConIndiceReutilizado: "O(n)"
     });
     expect(resultado.resultadosEquivalentes).toBe(true);
+    expect(resultado.validacionAfd).toMatchObject({
+      esDeterminista: true,
+      esTotal: false,
+      referenciasValidas: true,
+      esAfdValido: false,
+      combinacionesEsperadas: 12
+    });
   });
 
   it("mantiene la equivalencia cuando la palabra es rechazada", () => {
@@ -94,5 +102,50 @@ describe("análisis de complejidad del decisor", () => {
     expect(resultado.estadoSecuencial).toBe("q0");
     expect(resultado.estadoIndexado).toBe("q0");
     expect(resultado.resultadosEquivalentes).toBe(true);
+  });
+
+  it("valida una función delta determinista y total", () => {
+    const afdCompleto: DefinicionAutomata = {
+      id: "afd-completo",
+      name: "AFD completo",
+      states: ["q0", "qFinal"],
+      alphabet: ["A"],
+      initialState: "q0",
+      finalStates: ["qFinal"],
+      transitions: [
+        { from: "q0", symbol: "A", to: "qFinal" },
+        { from: "qFinal", symbol: "A", to: "qFinal" }
+      ]
+    };
+
+    expect(validarDefinicionAfd(afdCompleto)).toEqual({
+      esDeterminista: true,
+      esTotal: true,
+      referenciasValidas: true,
+      esAfdValido: true,
+      combinacionesEsperadas: 2
+    });
+  });
+
+  it("detecta pares repetidos y referencias fuera de Q", () => {
+    const afdInvalido: DefinicionAutomata = {
+      id: "afd-invalido",
+      name: "AFD inválido",
+      states: ["q0"],
+      alphabet: ["A"],
+      initialState: "q0",
+      finalStates: [],
+      transitions: [
+        { from: "q0", symbol: "A", to: "q0" },
+        { from: "q0", symbol: "A", to: "estado-inexistente" }
+      ]
+    };
+
+    expect(validarDefinicionAfd(afdInvalido)).toMatchObject({
+      esDeterminista: false,
+      esTotal: false,
+      referenciasValidas: false,
+      esAfdValido: false
+    });
   });
 });

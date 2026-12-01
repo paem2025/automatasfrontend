@@ -1010,6 +1010,50 @@ body::before {
   font-size: 1.5rem;
 }
 
+.complejidad-validacion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border: 1px solid;
+  border-radius: 0.65rem;
+  padding: 0.72rem 0.8rem;
+}
+
+.complejidad-validacion p {
+  margin: 0.25rem 0 0;
+  color: #aac0d5;
+  font-size: 0.8rem;
+}
+
+.complejidad-validacion ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.complejidad-validacion li {
+  border-radius: 999px;
+  background: rgba(2, 12, 21, 0.48);
+  padding: 0.3rem 0.52rem;
+  color: #c2d1e0;
+  font-size: 0.72rem;
+}
+
+.validacion-afd-correcta {
+  border-color: rgba(54, 203, 145, 0.4);
+  background: rgba(22, 116, 80, 0.16);
+}
+
+.validacion-afd-error {
+  border-color: rgba(255, 107, 107, 0.55);
+  background: rgba(137, 42, 48, 0.18);
+}
+
 .complejidad-estrategias {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1119,6 +1163,15 @@ body::before {
 
   .complejidad-estrategias {
     grid-template-columns: 1fr;
+  }
+
+  .complejidad-validacion {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .complejidad-validacion ul {
+    justify-content: flex-start;
   }
 }
 

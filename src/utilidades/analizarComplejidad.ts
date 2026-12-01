@@ -20,6 +20,13 @@ export interface EjecucionDecisor {
 }
 
 export interface ResultadoAnalisisComplejidad {
+  validacionAfd: {
+    esDeterminista: boolean;
+    esTotal: boolean;
+    referenciasValidas: boolean;
+    esAfdValido: boolean;
+    combinacionesEsperadas: number;
+  };
   tamanioEntrada: {
     n: number;
     estados: number;
@@ -136,8 +143,10 @@ export function analizarComplejidadDecisor(
   const indexado = ejecutarDecisorIndexado(automata, palabra);
   const n = palabra.length;
   const m = automata.transitions.length;
+  const validacionAfd = validarDefinicionAfd(automata);
 
   return {
+    validacionAfd,
     tamanioEntrada: {
       n,
       estados: automata.states.length,
@@ -163,6 +172,45 @@ export function analizarComplejidadDecisor(
       && secuencial.seDetuvo === indexado.seDetuvo,
     estadoSecuencial: secuencial.estadoAlcanzado,
     estadoIndexado: indexado.estadoAlcanzado
+  };
+}
+
+export function validarDefinicionAfd(
+  automata: DefinicionAutomata
+): ResultadoAnalisisComplejidad["validacionAfd"] {
+  const cantidadPorPar = new Map<string, number>();
+
+  for (const transicion of automata.transitions) {
+    const clave = crearClaveTransicion(transicion.from, transicion.symbol);
+    cantidadPorPar.set(clave, (cantidadPorPar.get(clave) ?? 0) + 1);
+  }
+
+  const combinacionesEsperadas = automata.states.length * automata.alphabet.length;
+  const esDeterminista = Array.from(cantidadPorPar.values()).every(
+    (cantidad) => cantidad === 1
+  );
+  const esTotal = automata.states.every((estado) =>
+    automata.alphabet.every(
+      (simbolo) => cantidadPorPar.get(crearClaveTransicion(estado, simbolo)) === 1
+    )
+  );
+  const estados = new Set(automata.states);
+  const alfabeto = new Set(automata.alphabet);
+  const referenciasValidas =
+    estados.has(automata.initialState)
+    && automata.finalStates.every((estado) => estados.has(estado))
+    && automata.transitions.every(
+      (transicion) => estados.has(transicion.from)
+        && estados.has(transicion.to)
+        && alfabeto.has(transicion.symbol)
+    );
+
+  return {
+    esDeterminista,
+    esTotal,
+    referenciasValidas,
+    esAfdValido: esDeterminista && esTotal && referenciasValidas,
+    combinacionesEsperadas
   };
 }
 
