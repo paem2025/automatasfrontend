@@ -1,11 +1,12 @@
 import { DefinicionAutomata } from "../tipos/simulacion";
+import {
+  analizarComplejidadDecisor,
+  ejecutarDecisorSecuencial,
+  PasoDecisor,
+  ResultadoAnalisisComplejidad
+} from "./analizarComplejidad";
 
-export interface PasoDecisor {
-  paso: number;
-  estadoActual: string;
-  simboloLeido: string;
-  nuevoEstado: string;
-}
+export type { PasoDecisor } from "./analizarComplejidad";
 
 export interface ResultadoAnalisisDecidibilidad {
   palabra: string[];
@@ -22,37 +23,19 @@ export interface ResultadoAnalisisDecidibilidad {
   decidible: boolean;
   pasos: PasoDecisor[];
   conclusionTerminacion: string;
+  complejidad: ResultadoAnalisisComplejidad;
 }
 
 export function analizarDecidibilidad(
   automata: DefinicionAutomata,
   palabra: string[]
 ): ResultadoAnalisisDecidibilidad {
-  const pasos: PasoDecisor[] = [];
-  let estadoAlcanzado = automata.initialState;
-
-  for (const simbolo of palabra) {
-    const transicion = automata.transitions.find(
-      (candidata) => candidata.from === estadoAlcanzado && candidata.symbol === simbolo
-    );
-    if (!transicion) {
-      break;
-    }
-
-    pasos.push({
-      paso: pasos.length + 1,
-      estadoActual: estadoAlcanzado,
-      simboloLeido: simbolo,
-      nuevoEstado: transicion.to
-    });
-    estadoAlcanzado = transicion.to;
-  }
+  const ejecucion = ejecutarDecisorSecuencial(automata, palabra);
+  const { estadoAlcanzado, pasos, simbolosProcesados, simbolosPendientes, seDetuvo } = ejecucion;
+  const complejidad = analizarComplejidadDecisor(automata, palabra, ejecucion);
 
   const perteneceAFinales = automata.finalStates.includes(estadoAlcanzado);
   const cantidadPasos = pasos.length;
-  const simbolosProcesados = cantidadPasos;
-  const simbolosPendientes = Math.max(0, palabra.length - simbolosProcesados);
-  const seDetuvo = simbolosPendientes === 0;
   const produjoRespuesta = seDetuvo;
 
   return {
@@ -69,6 +52,7 @@ export function analizarDecidibilidad(
     decision: perteneceAFinales ? "ACEPTAR" : "RECHAZAR",
     decidible: seDetuvo && produjoRespuesta,
     pasos,
+    complejidad,
     conclusionTerminacion:
       "La entrada es finita y el procedimiento procesa un símbolo por paso. Después de procesar todos los símbolos alcanza un estado y produce una respuesta. Por lo tanto, el procedimiento siempre termina."
   };

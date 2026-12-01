@@ -389,7 +389,7 @@ export default function PaginaSimulador() {
             Automata de protocolo
           </button>
           <button className="hub-button decidability-button" type="button" disabled={!result} onClick={() => setActiveModal("decidabilityAnalysis")}>
-            Análisis de decidibilidad
+            Análisis computacional
           </button>
           <button className="hub-button" type="button" disabled={!result && !apiError} onClick={exportTextReport}>
             Exportar TXT
@@ -589,8 +589,8 @@ export default function PaginaSimulador() {
 
       <ModalEmergente
         open={activeModal === "decidabilityAnalysis"}
-        title="Análisis de Decidibilidad"
-        subtitle="Decide si el AFD de red acepta una palabra de entrada."
+        title="Análisis Computacional"
+        subtitle="Decide si el AFD acepta una palabra y compara el costo de dos estrategias."
         size="xl"
         onClose={() => setActiveModal(null)}
       >

@@ -31,6 +31,9 @@ describe("analizarDecidibilidad", () => {
     expect(resultado.seDetuvo).toBe(true);
     expect(resultado.decidible).toBe(true);
     expect(resultado.simbolosPendientes).toBe(0);
+    expect(resultado.complejidad.resultadosEquivalentes).toBe(true);
+    expect(resultado.complejidad.tamanioEntrada.n).toBe(2);
+    expect(resultado.complejidad.secuencial.comparaciones).toBeGreaterThan(0);
   });
 
   it("rechaza fuera de F sin confundir rechazo con indecidibilidad", () => {
@@ -43,6 +46,8 @@ describe("analizarDecidibilidad", () => {
     expect(resultado.produjoRespuesta).toBe(true);
     expect(resultado.decidible).toBe(true);
     expect(resultado.cantidadPasos).toBe(1);
+    expect(resultado.complejidad.estadoSecuencial).toBe("qError");
+    expect(resultado.complejidad.estadoIndexado).toBe("qError");
   });
 
   it("analiza epsilon comprobando directamente si el estado inicial pertenece a F", () => {
@@ -55,6 +60,8 @@ describe("analizarDecidibilidad", () => {
     expect(resultado.decision).toBe("RECHAZAR");
     expect(resultado.seDetuvo).toBe(true);
     expect(resultado.decidible).toBe(true);
+    expect(resultado.complejidad.secuencial.comparaciones).toBe(0);
+    expect(resultado.complejidad.indexado.consultas).toBe(0);
   });
 
   it("procesa una palabra personalizada con varios simbolos usando delta", () => {

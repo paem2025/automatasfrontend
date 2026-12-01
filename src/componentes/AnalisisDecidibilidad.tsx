@@ -260,6 +260,72 @@ export default function AnalisisDecidibilidad({
         <p>{analisis.conclusionTerminacion}</p>
       </section>
 
+      <section className="complejidad-panel">
+        <header>
+          <div>
+            <p className="decidibilidad-kicker">Análisis de complejidad</p>
+            <h3>Dos estrategias para decidir la misma entrada</h3>
+          </div>
+          <span
+            className={analisis.complejidad.resultadosEquivalentes
+              ? "complejidad-equivalencia equivalencia-correcta"
+              : "complejidad-equivalencia equivalencia-error"}
+          >
+            {analisis.complejidad.resultadosEquivalentes
+              ? "Resultados equivalentes"
+              : "Resultados diferentes"}
+          </span>
+        </header>
+
+        <div className="complejidad-tamanios" aria-label="Tamaño de la entrada formal">
+          <article><span>|w| = n</span><strong>{analisis.complejidad.tamanioEntrada.n}</strong><small>símbolos</small></article>
+          <article><span>|Q|</span><strong>{analisis.complejidad.tamanioEntrada.estados}</strong><small>estados</small></article>
+          <article><span>|Σ|</span><strong>{analisis.complejidad.tamanioEntrada.alfabeto}</strong><small>símbolos</small></article>
+          <article><span>|δ| = m</span><strong>{analisis.complejidad.tamanioEntrada.transiciones}</strong><small>transiciones</small></article>
+        </div>
+
+        <div className="complejidad-estrategias">
+          <article className="complejidad-estrategia">
+            <div>
+              <p className="decidibilidad-kicker">Búsqueda secuencial</p>
+              <h4>Lista de transiciones</h4>
+              <p>Por cada símbolo recorre candidatos hasta encontrar δ(q, a).</p>
+            </div>
+            <dl>
+              <div><dt>Comparaciones reales</dt><dd>{analisis.complejidad.secuencial.comparaciones}</dd></div>
+              <div><dt>Cota de peor caso n·m</dt><dd>{analisis.complejidad.secuencial.cotaSuperiorComparaciones}</dd></div>
+              <div><dt>Orden general</dt><dd>{analisis.complejidad.secuencial.orden}</dd></div>
+            </dl>
+          </article>
+
+          <article className="complejidad-estrategia estrategia-indexada">
+            <div>
+              <p className="decidibilidad-kicker">Función δ indexada</p>
+              <h4>Mapa por (estado, símbolo)</h4>
+              <p>Construye el índice una vez y luego realiza una consulta por símbolo.</p>
+            </div>
+            <dl>
+              <div><dt>Construcción del índice</dt><dd>{analisis.complejidad.indexado.entradasConstruidas}</dd></div>
+              <div><dt>Consultas realizadas</dt><dd>{analisis.complejidad.indexado.consultas}</dd></div>
+              <div><dt>Primera ejecución</dt><dd>{analisis.complejidad.indexado.operacionesPrimeraEjecucion}</dd></div>
+              <div><dt>Índice reutilizado</dt><dd>{analisis.complejidad.indexado.operacionesConIndiceReutilizado}</dd></div>
+              <div><dt>Orden inicial</dt><dd>{analisis.complejidad.indexado.ordenPrimeraEjecucion}</dd></div>
+              <div><dt>Orden reutilizado</dt><dd>{analisis.complejidad.indexado.ordenConIndiceReutilizado}</dd></div>
+            </dl>
+          </article>
+        </div>
+
+        <aside className="complejidad-aclaracion">
+          <strong>Cómo interpretar el resultado</strong>
+          <p>
+            En este AFD concreto, m es constante y ambas estrategias crecen linealmente al aumentar |w|.
+            En el problema general A<sub>AFD</sub>, B también forma parte de la entrada: m puede variar y la
+            comparación es {analisis.complejidad.secuencial.orden} frente a {analisis.complejidad.indexado.ordenPrimeraEjecucion}.
+            Los conteos mostrados provienen de esta ejecución; no son tiempos estimados.
+          </p>
+        </aside>
+      </section>
+
       <section className={`decidibilidad-conclusion decision-${analisis.decision.toLowerCase()}`}>
         <div>
           <p className="decidibilidad-kicker">Conclusion</p>
