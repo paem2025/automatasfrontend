@@ -12,8 +12,14 @@ const automata: DefinicionAutomata = {
   sinkState: "qError",
   transitions: [
     { from: "q0", symbol: "IP_OK", to: "q1" },
+    { from: "q0", symbol: "RUTA_OK", to: "qError", implicit: true },
     { from: "q1", symbol: "RUTA_OK", to: "qFinal" },
+    { from: "q1", symbol: "IP_OK", to: "qError", implicit: true },
+    { from: "q1", symbol: "IP_INVALIDA", to: "qError", implicit: true },
     { from: "q0", symbol: "IP_INVALIDA", to: "qError" },
+    { from: "qFinal", symbol: "IP_OK", to: "qError", implicit: true },
+    { from: "qFinal", symbol: "RUTA_OK", to: "qError", implicit: true },
+    { from: "qFinal", symbol: "IP_INVALIDA", to: "qError", implicit: true },
     { from: "qError", symbol: "IP_OK", to: "qError", implicit: true },
     { from: "qError", symbol: "RUTA_OK", to: "qError", implicit: true },
     { from: "qError", symbol: "IP_INVALIDA", to: "qError", implicit: true }
@@ -29,11 +35,14 @@ describe("analizarDecidibilidad", () => {
     expect(resultado.perteneceAFinales).toBe(true);
     expect(resultado.decision).toBe("ACEPTAR");
     expect(resultado.seDetuvo).toBe(true);
-    expect(resultado.decidible).toBe(true);
+    expect(resultado.procesamientoCompleto).toBe(true);
+    expect(resultado.problemaDecidible).toBe(true);
+    expect(resultado.entradaValida).toBe(true);
     expect(resultado.simbolosPendientes).toBe(0);
     expect(resultado.complejidad.resultadosEquivalentes).toBe(true);
     expect(resultado.complejidad.tamanioEntrada.n).toBe(2);
     expect(resultado.complejidad.secuencial.comparaciones).toBeGreaterThan(0);
+    expect(resultado.conclusionTerminacion).toContain("A_AFD es decidible");
   });
 
   it("rechaza fuera de F sin confundir rechazo con indecidibilidad", () => {
@@ -44,7 +53,7 @@ describe("analizarDecidibilidad", () => {
     expect(resultado.decision).toBe("RECHAZAR");
     expect(resultado.seDetuvo).toBe(true);
     expect(resultado.produjoRespuesta).toBe(true);
-    expect(resultado.decidible).toBe(true);
+    expect(resultado.problemaDecidible).toBe(true);
     expect(resultado.cantidadPasos).toBe(1);
     expect(resultado.complejidad.estadoSecuencial).toBe("qError");
     expect(resultado.complejidad.estadoIndexado).toBe("qError");
@@ -59,7 +68,7 @@ describe("analizarDecidibilidad", () => {
     expect(resultado.pasos).toEqual([]);
     expect(resultado.decision).toBe("RECHAZAR");
     expect(resultado.seDetuvo).toBe(true);
-    expect(resultado.decidible).toBe(true);
+    expect(resultado.problemaDecidible).toBe(true);
     expect(resultado.complejidad.secuencial.comparaciones).toBe(0);
     expect(resultado.complejidad.indexado.consultas).toBe(0);
   });
@@ -75,7 +84,7 @@ describe("analizarDecidibilidad", () => {
     expect(resultado.estadoAlcanzado).toBe("qError");
     expect(resultado.decision).toBe("RECHAZAR");
     expect(resultado.seDetuvo).toBe(true);
-    expect(resultado.decidible).toBe(true);
+    expect(resultado.problemaDecidible).toBe(true);
   });
 
   it("convierte la traza existente en palabra y usa el mismo decisor", () => {
@@ -90,5 +99,48 @@ describe("analizarDecidibilidad", () => {
     expect(resultado.pasos[0]).toMatchObject({ estadoActual: "q0", nuevoEstado: "q1" });
     expect(resultado.estadoAlcanzado).toBe("qFinal");
     expect(resultado.decision).toBe("ACEPTAR");
+  });
+
+  it("rechaza una codificacion donde B no es una definicion valida de AFD", () => {
+    const automataParcial: DefinicionAutomata = {
+      id: "parcial",
+      name: "Definicion parcial",
+      states: ["q0"],
+      alphabet: ["A"],
+      initialState: "q0",
+      finalStates: ["q0"],
+      transitions: []
+    };
+
+    const resultado = analizarDecidibilidad(automataParcial, ["A"]);
+
+    expect(resultado.seDetuvo).toBe(true);
+    expect(resultado.procesamientoCompleto).toBe(false);
+    expect(resultado.entradaValida).toBe(false);
+    expect(resultado.perteneceAFinales).toBeNull();
+    expect(resultado.decision).toBe("RECHAZAR");
+    expect(resultado.produjoRespuesta).toBe(true);
+    expect(resultado.problemaDecidible).toBe(true);
+    expect(resultado.erroresEntrada).toContain("Falta definir δ(q, a) para al menos un par de Q × Σ.");
+    expect(resultado.conclusionTerminacion).toContain("El decisor responde RECHAZAR");
+
+    const epsilonSobreAutomataInvalido = analizarDecidibilidad(automataParcial, []);
+    expect(epsilonSobreAutomataInvalido.procesamientoCompleto).toBe(true);
+    expect(epsilonSobreAutomataInvalido.decision).toBe("RECHAZAR");
+    expect(epsilonSobreAutomataInvalido.perteneceAFinales).toBeNull();
+  });
+
+  it("rechaza una codificacion donde w contiene un simbolo fuera de Sigma", () => {
+    const resultado = analizarDecidibilidad(automata, ["FUERA_DE_SIGMA"]);
+
+    expect(resultado.seDetuvo).toBe(true);
+    expect(resultado.procesamientoCompleto).toBe(false);
+    expect(resultado.entradaValida).toBe(false);
+    expect(resultado.decision).toBe("RECHAZAR");
+    expect(resultado.produjoRespuesta).toBe(true);
+    expect(resultado.problemaDecidible).toBe(true);
+    expect(resultado.erroresEntrada).toEqual([
+      "w contiene símbolos que no pertenecen a Σ: FUERA_DE_SIGMA."
+    ]);
   });
 });

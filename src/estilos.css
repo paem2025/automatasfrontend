@@ -639,6 +639,15 @@ body::before {
   line-height: 1.55;
 }
 
+.decidibilidad-lenguaje {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  color: #c9b5ff;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
 .decidibilidad-entrada {
   display: grid;
   place-content: center;
@@ -982,6 +991,11 @@ body::before {
   background: rgba(137, 42, 48, 0.2);
 }
 
+.decidibilidad-evaluacion .evaluacion-invalida {
+  border-color: rgba(242, 188, 85, 0.55);
+  background: rgba(124, 84, 24, 0.2);
+}
+
 .decidibilidad-contadores {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1047,6 +1061,11 @@ body::before {
 .decision-rechazar {
   border-color: rgba(255, 107, 107, 0.58);
   background: linear-gradient(135deg, rgba(111, 38, 45, 0.3), rgba(6, 19, 31, 0.78));
+}
+
+.decision-invalida {
+  border-color: rgba(242, 188, 85, 0.55);
+  background: linear-gradient(135deg, rgba(112, 76, 24, 0.3), rgba(6, 19, 31, 0.78));
 }
 
 .decidibilidad-acciones {

@@ -82,6 +82,9 @@ export default function AnalisisDecidibilidad({
               ? "La simulación no se ejecuta nuevamente: su traza aporta los símbolos de w y el decisor vuelve a procesarlos desde el estado inicial."
               : "El decisor procesa desde el estado inicial la palabra construida con símbolos de su alfabeto, sin recalcular reglas de red."}
           </p>
+          <code className="decidibilidad-lenguaje">
+            A<sub>AFD</sub> = {"{ ⟨B, w⟩ | B es un AFD y B acepta w }"}
+          </code>
         </div>
         <div className="decidibilidad-entrada" aria-label="Entrada formal del decisor">
           <span>Entrada formal</span>
@@ -154,11 +157,17 @@ export default function AnalisisDecidibilidad({
           </code>
         </article>
 
-        <article className={`decidibilidad-decision-resumen decision-${analisis.decision.toLowerCase()}`}>
-          <p className="decidibilidad-kicker">Decisión del AFD</p>
+        <article className={`decidibilidad-decision-resumen decision-${analisis.entradaValida ? analisis.decision.toLowerCase() : "invalida"}`}>
+          <p className="decidibilidad-kicker">Resultado de la instancia</p>
           <h3>{analisis.decision}</h3>
-          <strong>{analisis.estadoAlcanzado} {analisis.perteneceAFinales ? "∈" : "∉"} F</strong>
-          <small>{analisis.decidible ? "PROBLEMA DECIDIBLE" : "NO DETERMINADO"}</small>
+          <strong>
+            {!analisis.entradaValida
+              ? "La entrada no es una codificación válida de A_AFD"
+              : !analisis.procesamientoCompleto
+                ? "La ejecución no consumió toda w"
+                : `${analisis.estadoAlcanzado} ${analisis.perteneceAFinales ? "∈" : "∉"} F`}
+          </strong>
+          <small>A<sub>AFD</sub>: {analisis.problemaDecidible ? "PROBLEMA DECIDIBLE" : "NO DETERMINADO"}</small>
         </article>
       </section>
 
@@ -178,12 +187,20 @@ export default function AnalisisDecidibilidad({
           <strong>{`{${analisis.estadosFinales.map(formatearEtiquetaEstado).join(", ")}}`}</strong>
           <code>{`{${analisis.estadosFinales.join(", ")}}`}</code>
         </article>
-        <article className={analisis.perteneceAFinales ? "evaluacion-acepta" : "evaluacion-rechaza"}>
-          <span>Comparacion final</span>
+        <article className={analisis.perteneceAFinales === null ? "evaluacion-invalida" : analisis.perteneceAFinales ? "evaluacion-acepta" : "evaluacion-rechaza"}>
+          <span>Comparación final</span>
           <strong>
-            {analisis.perteneceAFinales ? "El estado pertenece a F" : "El estado no pertenece a F"}
+            {analisis.perteneceAFinales === null
+              ? "No corresponde comparar con F"
+              : analisis.perteneceAFinales ? "El estado pertenece a F" : "El estado no pertenece a F"}
           </strong>
-          <code>{`${analisis.estadoAlcanzado} ${analisis.perteneceAFinales ? "∈" : "∉"} F`}</code>
+          <code>
+            {!analisis.entradaValida
+              ? "⟨B, w⟩ ∉ A_AFD por entrada inválida"
+              : analisis.perteneceAFinales === null
+                ? "w no fue procesada completamente"
+                : `${analisis.estadoAlcanzado} ${analisis.perteneceAFinales ? "∈" : "∉"} F`}
+          </code>
         </article>
       </section>
 
@@ -198,7 +215,7 @@ export default function AnalisisDecidibilidad({
         </button>
         <button type="button" onClick={() => setVistaDetalle("complejidad")}>
           Ver análisis de complejidad
-          <small>{analisis.complejidad.secuencial.orden} frente a {analisis.complejidad.indexado.ordenPrimeraEjecucion}</small>
+          <small>{analisis.complejidad.secuencial.orden} peor caso frente a {analisis.complejidad.indexado.ordenPrimeraEjecucion} esperado</small>
         </button>
       </section>
       </>}
@@ -267,6 +284,12 @@ export default function AnalisisDecidibilidad({
               <p className="decidibilidad-kicker">Procesamiento paso por paso</p>
               <h3>De {formatearEtiquetaEstado(analisis.estadoInicial)} a {formatearEtiquetaEstado(analisis.estadoAlcanzado)}</h3>
             </header>
+            {!analisis.entradaValida && (
+              <aside className="complejidad-aclaracion">
+                <strong>Instancia formal inválida</strong>
+                <p>La traza parcial se muestra solamente para diagnóstico. El decisor rechaza la codificación durante su validación, sin decidir mediante pertenencia a F.</p>
+              </aside>
+            )}
             <div className="decidibilidad-tabla-contenedor">
               <table>
                 <thead><tr><th>Paso</th><th>Estado actual</th><th>Símbolo leído</th><th>Nuevo estado</th></tr></thead>
@@ -294,7 +317,7 @@ export default function AnalisisDecidibilidad({
           onClose={() => setVistaDetalle(null)}
         >
           <section className="decidibilidad-terminacion detalle-analisis-contenido">
-            <h3>La cantidad de pasos está acotada por |w|</h3>
+            <h3>{analisis.entradaValida ? "La cantidad de pasos está acotada por |w|" : "La validación también termina"}</h3>
             <div className="decidibilidad-contadores">
               <article><span>Longitud de w</span><strong>{analisis.palabra.length}</strong><small>símbolos</small></article>
               <article><span>Procesados</span><strong>{analisis.simbolosProcesados}</strong><small>símbolos</small></article>
@@ -302,8 +325,13 @@ export default function AnalisisDecidibilidad({
             </div>
             <p>{analisis.conclusionTerminacion}</p>
             <aside className="complejidad-aclaracion">
-              <strong>Resultado teórico</strong>
-              <p>Rechazar no significa indecidibilidad. El procedimiento se detuvo y produjo la respuesta {analisis.decision}.</p>
+              <strong>Propiedad del problema A<sub>AFD</sub></strong>
+              <p>
+                Se detuvo: <strong>{analisis.seDetuvo ? "Sí" : "No"}</strong>. Procesó toda w: <strong>{analisis.procesamientoCompleto ? "Sí" : "No"}</strong>. Produjo una decisión de pertenencia: <strong>{analisis.produjoRespuesta ? "Sí" : "No"}</strong>.
+                {!analisis.entradaValida
+                  ? ` La respuesta fue ${analisis.decision} porque la entrada no es una codificación válida.`
+                  : ` La respuesta fue ${analisis.decision}.`}
+              </p>
             </aside>
           </section>
         </ModalEmergente>
@@ -328,25 +356,30 @@ export default function AnalisisDecidibilidad({
               <article><span>|Σ|</span><strong>{analisis.complejidad.tamanioEntrada.alfabeto}</strong><small>símbolos</small></article>
               <article><span>|δ| = m</span><strong>{analisis.complejidad.tamanioEntrada.transiciones}</strong><small>transiciones</small></article>
             </div>
-            <div className={`complejidad-validacion ${analisis.complejidad.validacionAfd.esAfdValido ? "validacion-afd-correcta" : "validacion-afd-error"}`} role="status">
-              <div><strong>{analisis.complejidad.validacionAfd.esAfdValido ? "Definición formal validada" : "La definición no cumple todos los requisitos de un AFD"}</strong><p>Para cada par (q, a) debe existir exactamente una transición δ(q, a).</p></div>
+            <div className={`complejidad-validacion ${analisis.entradaValida ? "validacion-afd-correcta" : "validacion-afd-error"}`} role="status">
+              <div>
+                <strong>{analisis.complejidad.validacionAfd.esAfdValido && analisis.entradaValida ? "Definición formal e instancia validadas" : "La instancia no cumple todos los requisitos de A_AFD"}</strong>
+                <p>Para cada par (q, a) debe existir exactamente una transición δ(q, a), y cada símbolo de w debe pertenecer a Σ.</p>
+              </div>
               <ul>
                 <li>Determinista: <strong>{analisis.complejidad.validacionAfd.esDeterminista ? "Sí" : "No"}</strong></li>
                 <li>Función δ total: <strong>{analisis.complejidad.validacionAfd.esTotal ? "Sí" : "No"}</strong></li>
                 <li>Referencias válidas: <strong>{analisis.complejidad.validacionAfd.referenciasValidas ? "Sí" : "No"}</strong></li>
+                <li>w ∈ Σ*: <strong>{analisis.erroresEntrada.some((error) => error.startsWith("w contiene")) ? "No" : "Sí"}</strong></li>
+                {analisis.erroresEntrada.map((error) => <li key={error}>{error}</li>)}
               </ul>
             </div>
             <div className="complejidad-estrategias">
               <article className="complejidad-estrategia">
                 <div><p className="decidibilidad-kicker">Búsqueda secuencial</p><h4>Lista de transiciones</h4><p>Recorre candidatos hasta encontrar δ(q, a).</p></div>
-                <dl><div><dt>Comparaciones reales</dt><dd>{analisis.complejidad.secuencial.comparaciones}</dd></div><div><dt>Cota n·m</dt><dd>{analisis.complejidad.secuencial.cotaSuperiorComparaciones}</dd></div><div><dt>Orden</dt><dd>{analisis.complejidad.secuencial.orden}</dd></div></dl>
+                <dl><div><dt>Comparaciones reales</dt><dd>{analisis.complejidad.secuencial.comparaciones}</dd></div><div><dt>Cota n·m</dt><dd>{analisis.complejidad.secuencial.cotaSuperiorComparaciones}</dd></div><div><dt>Peor caso</dt><dd>{analisis.complejidad.secuencial.orden}</dd></div></dl>
               </article>
               <article className="complejidad-estrategia estrategia-indexada">
                 <div><p className="decidibilidad-kicker">Función δ indexada</p><h4>Mapa por (estado, símbolo)</h4><p>Construye el índice y realiza una consulta por símbolo.</p></div>
-                <dl><div><dt>Construcción</dt><dd>{analisis.complejidad.indexado.entradasConstruidas}</dd></div><div><dt>Consultas</dt><dd>{analisis.complejidad.indexado.consultas}</dd></div><div><dt>Primera ejecución</dt><dd>{analisis.complejidad.indexado.ordenPrimeraEjecucion}</dd></div><div><dt>Índice reutilizado</dt><dd>{analisis.complejidad.indexado.ordenConIndiceReutilizado}</dd></div></dl>
+                <dl><div><dt>Construcción</dt><dd>{analisis.complejidad.indexado.entradasConstruidas}</dd></div><div><dt>Consultas</dt><dd>{analisis.complejidad.indexado.consultas}</dd></div><div><dt>Primera ejecución esperada</dt><dd>{analisis.complejidad.indexado.ordenPrimeraEjecucion}</dd></div><div><dt>Índice reutilizado</dt><dd>{analisis.complejidad.indexado.ordenConIndiceReutilizado} esperado</dd></div><div><dt>Memoria adicional</dt><dd>{analisis.complejidad.indexado.memoriaAdicional}</dd></div></dl>
               </article>
             </div>
-            <aside className="complejidad-aclaracion"><strong>Cómo interpretarlo</strong><p>En este AFD, m es constante. En A<sub>AFD</sub>, B también forma parte de la entrada y m puede variar. Construir el índice puede costar más para una palabra corta; su ventaja aparece al crecer la entrada o reutilizarlo.</p></aside>
+            <aside className="complejidad-aclaracion"><strong>Cómo interpretarlo</strong><p>La lista tiene peor caso O(n·m). El mapa supone consultas {analisis.complejidad.indexado.supuestoAcceso}, por eso construirlo y procesar w cuesta O(m+n) esperado. Ambas estrategias guardan la traza común O(n), y el mapa agrega O(m) de memoria. Si N = |⟨B,w⟩|, entonces n,m ≤ N: la estrategia secuencial queda acotada por O(N²) y la indexada por O(N) esperado bajo el modelo RAM. En la instancia actual B queda fijo, m es constante y ambos recorridos son lineales respecto de n.</p></aside>
           </section>
         </ModalEmergente>
       </>}

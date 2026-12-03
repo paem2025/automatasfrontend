@@ -32,6 +32,7 @@ describe("análisis de complejidad del decisor", () => {
     expect(resultado.comparaciones).toBe(3);
     expect(resultado.simbolosProcesados).toBe(2);
     expect(resultado.seDetuvo).toBe(true);
+    expect(resultado.procesamientoCompleto).toBe(true);
   });
 
   it("construye el índice una vez y hace una consulta por símbolo", () => {
@@ -41,6 +42,7 @@ describe("análisis de complejidad del decisor", () => {
     expect(resultado.entradasConstruidas).toBe(automata.transitions.length);
     expect(resultado.consultas).toBe(2);
     expect(resultado.seDetuvo).toBe(true);
+    expect(resultado.procesamientoCompleto).toBe(true);
   });
 
   it("compara ambas estrategias sobre una palabra aceptada", () => {
@@ -63,7 +65,9 @@ describe("análisis de complejidad del decisor", () => {
       operacionesPrimeraEjecucion: 8,
       operacionesConIndiceReutilizado: 2,
       ordenPrimeraEjecucion: "O(m+n)",
-      ordenConIndiceReutilizado: "O(n)"
+      ordenConIndiceReutilizado: "O(n)",
+      memoriaAdicional: "O(m)",
+      supuestoAcceso: "O(1) esperado por consulta"
     });
     expect(resultado.resultadosEquivalentes).toBe(true);
     expect(resultado.validacionAfd).toMatchObject({
@@ -102,6 +106,11 @@ describe("análisis de complejidad del decisor", () => {
     expect(resultado.estadoSecuencial).toBe("q0");
     expect(resultado.estadoIndexado).toBe("q0");
     expect(resultado.resultadosEquivalentes).toBe(true);
+    expect(ejecutarDecisorSecuencial(automata, ["B"])).toMatchObject({
+      seDetuvo: true,
+      procesamientoCompleto: false,
+      simbolosPendientes: 1
+    });
   });
 
   it("valida una función delta determinista y total", () => {
@@ -123,7 +132,8 @@ describe("análisis de complejidad del decisor", () => {
       esTotal: true,
       referenciasValidas: true,
       esAfdValido: true,
-      combinacionesEsperadas: 2
+      combinacionesEsperadas: 2,
+      errores: []
     });
   });
 
@@ -147,5 +157,27 @@ describe("análisis de complejidad del decisor", () => {
       referenciasValidas: false,
       esAfdValido: false
     });
+    expect(validarDefinicionAfd(afdInvalido).errores.length).toBeGreaterThan(0);
+  });
+
+  it("rechaza colecciones que no representan conjuntos formales", () => {
+    const afdConDuplicados: DefinicionAutomata = {
+      id: "afd-duplicado",
+      name: "AFD con elementos repetidos",
+      states: ["q0", "q0"],
+      alphabet: ["A", "A"],
+      initialState: "q0",
+      finalStates: ["q0", "q0"],
+      transitions: [{ from: "q0", symbol: "A", to: "q0" }]
+    };
+
+    const validacion = validarDefinicionAfd(afdConDuplicados);
+
+    expect(validacion.esAfdValido).toBe(false);
+    expect(validacion.errores).toEqual(expect.arrayContaining([
+      "Q contiene estados repetidos.",
+      "Σ contiene símbolos repetidos.",
+      "F contiene estados repetidos."
+    ]));
   });
 });
