@@ -45,6 +45,14 @@ export default function ModalEmergente({
     focusFirstElement();
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      const modalesAbiertos = Array.from(
+        document.querySelectorAll<HTMLElement>(".popup-modal")
+      );
+      const modalSuperior = modalesAbiertos[modalesAbiertos.length - 1];
+      if (modalSuperior !== modalRef.current) {
+        return;
+      }
+
       if (event.key === "Escape") {
         onCloseRef.current();
         return;
