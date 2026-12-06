@@ -7,6 +7,7 @@ import {
   gestionarPalabraPersonalizada
 } from "../utilidades/gestionarPalabraPersonalizada";
 import ModalEmergente from "./ModalEmergente";
+import { ResumenComplejidad } from "./ResumenComplejidad";
 
 interface PropiedadesAnalisisDecidibilidad {
   automata?: DefinicionAutomata;
@@ -14,7 +15,7 @@ interface PropiedadesAnalisisDecidibilidad {
 }
 
 type OrigenPalabra = "simulacion" | "personalizada";
-type VistaDetalle = "constructor" | "ejecucion" | "terminacion" | "complejidad" | null;
+type VistaDetalle = "constructor" | "ejecucion" | "terminacion" | "complejidad" | "formulas" | null;
 
 export default function AnalisisDecidibilidad({
   automata,
@@ -32,6 +33,13 @@ export default function AnalisisDecidibilidad({
     () => traza.map((transicion) => transicion.symbol),
     [traza]
   );
+  const palabraAnalizada = origenPalabra === "simulacion"
+    ? palabraSimulacion
+    : estadoPalabraPersonalizada.palabraAnalizada;
+  const analisis = useMemo(
+    () => automata && palabraAnalizada !== null ? analizarDecidibilidad(automata, palabraAnalizada) : null,
+    [automata, palabraAnalizada]
+  );
 
   if (!automata) {
     return (
@@ -45,12 +53,6 @@ export default function AnalisisDecidibilidad({
   const simboloDisponible = automata.alphabet.includes(simboloSeleccionado)
     ? simboloSeleccionado
     : automata.alphabet[0] ?? "";
-  const palabraAnalizada = origenPalabra === "simulacion"
-    ? palabraSimulacion
-    : estadoPalabraPersonalizada.palabraAnalizada;
-  const analisis = palabraAnalizada === null
-    ? null
-    : analizarDecidibilidad(automata, palabraAnalizada);
 
   function agregarSimbolo() {
     if (simboloDisponible) {
@@ -215,7 +217,7 @@ export default function AnalisisDecidibilidad({
         </button>
         <button type="button" onClick={() => setVistaDetalle("complejidad")}>
           Ver análisis de complejidad
-          <small>{analisis.complejidad.secuencial.orden} peor caso frente a {analisis.complejidad.indexado.ordenPrimeraEjecucion} esperado</small>
+          <small>Cuánto trabajo cuesta encontrar las reglas</small>
         </button>
       </section>
       </>}
@@ -337,13 +339,19 @@ export default function AnalisisDecidibilidad({
         </ModalEmergente>
 
         <ModalEmergente
-          open={vistaDetalle === "complejidad"}
-          title="Análisis de complejidad"
-          subtitle="Comparación del decisor secuencial con la función δ indexada."
-          size="xl"
+          key={vistaDetalle === "formulas" ? "formulas" : "resumen"}
+          open={vistaDetalle === "complejidad" || vistaDetalle === "formulas"}
+          title={vistaDetalle === "formulas" ? "Fórmulas y detalles" : "Análisis de complejidad"}
+          size={vistaDetalle === "formulas" ? "xl" : "md"}
           onClose={() => setVistaDetalle(null)}
         >
+          {vistaDetalle !== "formulas" ? (
+            <ResumenComplejidad analisis={analisis} mostrarFormulas={() => setVistaDetalle("formulas")} />
+          ) : (
           <section className="complejidad-panel detalle-analisis-contenido">
+            <button type="button" className="detalle-analisis-boton complejidad-volver" onClick={() => setVistaDetalle("complejidad")}>
+              Volver al resumen
+            </button>
             <header>
               <div><p className="decidibilidad-kicker">Dos estrategias, una misma decisión</p><h3>Costos medidos sobre esta entrada</h3></div>
               <span className={analisis.complejidad.resultadosEquivalentes ? "complejidad-equivalencia equivalencia-correcta" : "complejidad-equivalencia equivalencia-error"}>
@@ -381,6 +389,7 @@ export default function AnalisisDecidibilidad({
             </div>
             <aside className="complejidad-aclaracion"><strong>Cómo interpretarlo</strong><p>La lista tiene peor caso O(n·m). El mapa supone consultas {analisis.complejidad.indexado.supuestoAcceso}, por eso construirlo y procesar w cuesta O(m+n) esperado. Ambas estrategias guardan la traza común O(n), y el mapa agrega O(m) de memoria. Si N = |⟨B,w⟩|, entonces n,m ≤ N: la estrategia secuencial queda acotada por O(N²) y la indexada por O(N) esperado bajo el modelo RAM. En la instancia actual B queda fijo, m es constante y ambos recorridos son lineales respecto de n.</p></aside>
           </section>
+          )}
         </ModalEmergente>
       </>}
     </section>
