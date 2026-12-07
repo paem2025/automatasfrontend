@@ -3,6 +3,25 @@
 Frontend educativo para visualizar una topologia de red, simular el envio de
 paquetes y explicar el recorrido mediante automatas finitos.
 
+## Verificador de destinos
+
+Desde el centro de control, **Verificador de destinos** responde: «¿PC1 puede
+comunicarse con todos los destinos usando el servicio elegido?». No necesita una
+simulación previa. Cada fila ocupa por turno el lugar de PC2 en la misma topología:
+se mantienen PC1, los dos switches, el router y el transporte/puerto.
+
+El verificador reutiliza la simulación individual. Si una PC falla, muestra su
+nombre, distingue **red** de **protocolo** e indica el motivo. Los destinos
+posteriores quedan **sin evaluar**: no hace falta probarlos para responder «no».
+Para responder «sí» debe comprobarlos todos. Si el simulador no responde, el
+resultado es **inconcluso**, no un rechazo de la red simulada.
+
+Para la demostración, usá TCP/443, cargá el ejemplo con error de protocolo en
+PC-B y verificá. Después habilitá el servicio de PC-B y repetí: esta vez la
+verificación debe continuar con PC-C. Con una lista no vacía de D destinos,
+el mejor caso es una simulación y el peor son D, suponiendo que cada consulta
+al simulador devuelve un resultado. No se envían paquetes a las IP ingresadas.
+
 ## Requisitos previos
 
 - Node.js 20.19 o superior. Tambien sirve Node.js 22.12 o superior.

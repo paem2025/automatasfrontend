@@ -15,15 +15,17 @@ import { formatearNombreProtocolo } from "../utilidades/etiquetasVisuales";
 const URL_BASE_API = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.PROD ? "" : "http://localhost:8080");
 const USAR_MODO_SIMULADO = import.meta.env.VITE_USE_MOCK === "true";
 
-export async function simularPaquete(request: SolicitudSimulacion): Promise<RespuestaSimulacion> {
+export async function simularPaquete(request: SolicitudSimulacion, signal?: AbortSignal): Promise<RespuestaSimulacion> {
+  signal?.throwIfAborted();
   if (USAR_MODO_SIMULADO) {
-    return simularLocalmente(request);
+    return simularLocalmente(request, signal);
   }
 
   try {
-    const response = await axios.post<unknown>(`${URL_BASE_API}/api/simulate`, request);
+    const response = await axios.post<unknown>(`${URL_BASE_API}/api/simulate`, request, signal ? { signal, timeout: 10000 } : undefined);
     return normalizarRespuestaSimulacion(response.data, request);
   } catch (error) {
+    signal?.throwIfAborted();
     if (!axios.isAxiosError(error)) {
       throw error;
     }
@@ -447,7 +449,7 @@ function crearTransicionesProtocoloPredeterminadas(
   );
 }
 
-function detectarProtocoloAplicacion(packet: ConfiguracionPaquete): string {
+export function detectarProtocoloAplicacion(packet: ConfiguracionPaquete): string {
   if (packet.transport === "ICMP") {
     return "ICMP";
   }
@@ -484,8 +486,9 @@ function normalizarEstadoProtocolo(protocol: string): string {
   return normalized || "UNKNOWN_PROTOCOL";
 }
 
-async function simularLocalmente(request: SolicitudSimulacion): Promise<RespuestaSimulacion> {
+async function simularLocalmente(request: SolicitudSimulacion, signal?: AbortSignal): Promise<RespuestaSimulacion> {
   await esperar(650);
+  signal?.throwIfAborted();
 
   const pc1Ip = analizarIpv4(request.pc1.ip);
   const pc1Mask = analizarIpv4(request.pc1.mask);

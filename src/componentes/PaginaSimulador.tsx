@@ -32,7 +32,7 @@ import ModalEmergente from "./ModalEmergente";
 import FormularioConfigRouter from "./FormularioConfigRouter";
 import ResultadoSimulacion from "./ResultadoSimulacion";
 import ReproduccionTransiciones from "./ReproduccionTransiciones";
-import AnalisisDecidibilidad from "./AnalisisDecidibilidad";
+import VerificadorDestinos from "./VerificadorDestinos";
 
 const usarModoSimulado = import.meta.env.VITE_USE_MOCK === "true";
 const CLAVE_ALMACENAMIENTO_CONFIGURACION = "simulador_automatas_red_config_v1";
@@ -43,7 +43,7 @@ type VistaModal =
   | "result"
   | "networkAutomata"
   | "protocolAutomata"
-  | "decidabilityAnalysis"
+  | "verificadorDestinos"
   | "scenarioComparison"
   | "errorDetails"
   | null;
@@ -388,8 +388,8 @@ export default function PaginaSimulador() {
           <button className="hub-button" type="button" disabled={!result} onClick={() => setActiveModal("protocolAutomata")}>
             Automata de protocolo
           </button>
-          <button className="hub-button decidability-button" type="button" disabled={!result} onClick={() => setActiveModal("decidabilityAnalysis")}>
-            Análisis computacional
+          <button className="hub-button" type="button" disabled={isLoading} onClick={() => setActiveModal("verificadorDestinos")}>
+            Verificador de destinos
           </button>
           <button className="hub-button" type="button" disabled={!result && !apiError} onClick={exportTextReport}>
             Exportar TXT
@@ -588,16 +588,13 @@ export default function PaginaSimulador() {
       </ModalEmergente>
 
       <ModalEmergente
-        open={activeModal === "decidabilityAnalysis"}
-        title="Análisis Computacional"
-        subtitle="Decide si el AFD acepta una palabra y compara el costo de dos estrategias."
+        open={activeModal === "verificadorDestinos"}
+        title="Verificador de destinos"
+        subtitle="Una misma PC de origen y un mismo servicio. Verificá los destinos en orden hasta encontrar el primer fallo."
         size="xl"
         onClose={() => setActiveModal(null)}
       >
-        <AnalisisDecidibilidad
-          automata={selectedNetworkAutomata}
-          traza={selectedNetworkTrace}
-        />
+        <VerificadorDestinos configuracion={requestPayload} />
       </ModalEmergente>
 
       <ModalEmergente
