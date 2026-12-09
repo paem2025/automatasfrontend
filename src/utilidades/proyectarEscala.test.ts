@@ -1,5 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { formatearCantidad, formatearDuracion, proyectarEscala } from "./proyectarEscala";
+import { escenariosEscala, formatearCantidad, formatearDuracion, formatearSegundos, proyectarEscala } from "./proyectarEscala";
+
+describe("cuenta de destinos que se muestra en cada escenario", () => {
+  it.each([
+    ["actual", "PC1 → PC2: 1 destino."],
+    ["ipv4-255", "1 subred × 255 PCs por subred = 255 destinos."],
+    ["ipv4-10x255", "10 subredes × 255 PCs por subred = 2.550 destinos."],
+    ["ipv4-16", "32 − 16 = 16 bits libres. 2¹⁶ = 65.536 direcciones. 65.536 − 3 = 65.533 PCs."],
+    ["ipv4-8", "32 − 8 = 24 bits libres. 2²⁴ = 16.777.216 direcciones. 16.777.216 − 3 = 16.777.213 PCs."],
+    ["ipv6-conocidas", "255 PCs en la lista = 255 destinos."],
+    ["ipv6-64", "128 − 64 = 64 bits libres. 2⁶⁴ = 18.446.744.073.709.551.616 direcciones."]
+  ])("%s explica tanto el origen como el resultado", (id, esperado) => {
+    const escenario = escenariosEscala.find(opcion => opcion.id === id);
+    if (!escenario) throw new Error("Falta el escenario");
+    expect(escenario.cuentaDestinos).toBe(esperado);
+    expect(escenario.cuentaDestinos).toContain(formatearCantidad(escenario.destinos));
+  });
+});
 
 describe("proyección de una PC hacia muchos destinos y servicios", () => {
   it("parte de PC1 → PC2 con un servicio y una prueba", () => {
@@ -46,6 +63,11 @@ describe("proyección de una PC hacia muchos destinos y servicios", () => {
 });
 
 describe("duraciones de las proyecciones", () => {
+  it("convierte ms a segundos exactos, incluso para una /64 con tres servicios", () => {
+    expect(formatearSegundos(100n)).toBe("0,1 s");
+    expect(formatearSegundos(510_000n)).toBe("510 s");
+    expect(formatearSegundos(proyectarEscala("ipv6-64", 3).milisegundos)).toBe("5.534.023.222.112.865.484,8 s");
+  });
   it("presenta tiempos cortos con unidades y fracciones legibles", () => {
     expect(formatearDuracion(100n)).toBe("100 ms");
     expect(formatearDuracion(25_500n)).toBe("25,5 s");
@@ -57,6 +79,6 @@ describe("duraciones de las proyecciones", () => {
     expect(formatearDuracion(86_400_000n)).toBe("1 día");
     expect(formatearDuracion(31_557_600_000n)).toBe("1 año");
     expect(formatearDuracion(proyectarEscala("ipv4-8", 1).milisegundos)).toBe("≈ 19,4 días");
-    expect(formatearDuracion(proyectarEscala("ipv6-64", 1).milisegundos)).toBe("≈ 58.454.204.609,1 años");
+    expect(formatearDuracion(proyectarEscala("ipv6-64", 1).milisegundos)).toBe("≈ 58,5 mil millones de años");
   });
 });

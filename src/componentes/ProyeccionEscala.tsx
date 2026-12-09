@@ -1,30 +1,81 @@
 import { useState } from "react";
 import {
-  escenariosEscala, formatearCantidad, formatearDuracion, proyectarEscala, type IdEscenarioEscala
+  escenariosEscala, formatearCantidad, formatearDuracion, formatearSegundos, proyectarEscala, type IdEscenarioEscala
 } from "../utilidades/proyectarEscala";
 import "./proyeccionEscala.css";
 
-// Una prueba es un par (destino, servicio), no un paquete ni una transición del AFD.
-const serviciosPorDestino = [
+const catalogo = [
   { nombre: "HTTPS", transporte: "TCP/443" },
   { nombre: "DNS", transporte: "UDP/53" },
   { nombre: "HTTP", transporte: "TCP/80" }
 ];
-const msSupuestosPorPrueba = 100;
+const msPorPrueba = 100;
+
+/** Muestra las mismas cantidades que calcula la proyección, sin simular ni enumerar destinos. */
+export function CuentaDePruebas({ escenario, servicios }: { escenario: IdEscenarioEscala; servicios: number }) {
+  const opcion = escenariosEscala.find(item => item.id === escenario)!;
+  const { destinos, pruebas, milisegundos } = proyectarEscala(escenario, servicios, msPorPrueba);
+  const esBarrido = escenario === "ipv6-64";
+  const cantidad = formatearCantidad(destinos);
+  const factorDestinos = esBarrido ? "2⁶⁴" : cantidad;
+  const unidad = esBarrido ? "direcciones" : destinos === 1n ? "PC" : "PCs";
+  const seleccionados = catalogo.slice(0, servicios);
+  const segundos = formatearSegundos(milisegundos);
+  const duracion = formatearDuracion(milisegundos);
+  return (
+    <div className="pe-cuenta" aria-live="polite">
+      <ol className="pe-pasos" aria-label="La cuenta paso a paso">
+        <li>
+          <h3>{esBarrido ? "¿Cuántas direcciones revisamos?" : "¿Cuántas PCs comprobamos?"}</h3>
+          <p className="pe-operacion">{opcion.cuentaDestinos}</p>
+          <p className="pe-nota">{opcion.descripcion}</p>
+        </li>
+        <li>
+          <h3>¿Qué probamos en cada {esBarrido ? "dirección" : "PC"}?</h3>
+          <ul className="pe-servicios" aria-label="Pruebas por servicio">
+            {seleccionados.map(s => <li key={s.nombre}>
+              <strong>{s.nombre}</strong> <small>({s.transporte})</small>:
+              {" "}{factorDestinos} {destinos === 1n ? "prueba" : "pruebas"}
+            </li>)}
+          </ul>
+        </li>
+        <li className="pe-total">
+          <h3>¿Cuántas pruebas son en total?</h3>
+          <p className="pe-operacion">{factorDestinos} {unidad} × {servicios} {servicios === 1 ? "servicio" : "servicios"} ={" "}
+            <strong><span data-testid="pruebas-proyectadas">{formatearCantidad(pruebas)}</span> {pruebas === 1n ? "prueba" : "pruebas"}</strong>
+          </p>
+          <p className="pe-nota">{esBarrido
+            ? "Este total cuenta intentos, incluso para direcciones sin equipo. No significa que todos respondan."
+            : servicios > 1
+              ? `Sumar ${seleccionados[servicios - 1].nombre} agrega ${cantidad} ${destinos === 1n ? "prueba" : "pruebas"} a las de ${seleccionados.slice(0, -1).map(s => s.nombre).join(" y ")}. Son las mismas PCs.`
+              : `Con el doble de destinos y solo HTTPS pasarías de ${cantidad} a ${formatearCantidad(2n * pruebas)} pruebas.`}</p>
+        </li>
+      </ol>
+      <div className="pe-tiempo">
+        <h3>¿Cuánto tardaría?</h3>
+        <p className="pe-nota">Supongamos que cada prueba tarda {formatearSegundos(BigInt(msPorPrueba))} y se hacen una por una. No es un tiempo medido.</p>
+        {esBarrido
+          ? <p>2⁶⁴ × {servicios} × {formatearSegundos(BigInt(msPorPrueba))} <b>{duracion}</b></p>
+          : <p>{formatearCantidad(pruebas)} × {formatearSegundos(BigInt(msPorPrueba))} = <b>{segundos}</b>{milisegundos >= 60_000n && <> ({duracion})</>}</p>}
+      </div>
+    </div>
+  );
+}
 
 export default function ProyeccionEscala() {
   const [escenario, elegirEscenario] = useState<IdEscenarioEscala>("actual");
   const [servicios, elegirServicios] = useState(1);
   const [mostrarTeoria, cambiarTeoria] = useState(false);
-  const { destinos, pruebas, milisegundos } = proyectarEscala(escenario, servicios, msSupuestosPorPrueba);
-  const descripcion = escenariosEscala.find(opcion => opcion.id === escenario)?.descripcion;
-  const esEspacioCompleto = escenario === "ipv6-64";
-  const esIpv6 = esEspacioCompleto || escenario === "ipv6-conocidas";
-  const unidad = esEspacioCompleto ? "direcciones candidatas" : destinos === 1n ? "PC de destino" : "PCs de destino";
-  const serviciosElegidos = serviciosPorDestino.slice(0, servicios).map(s => `${s.nombre} (${s.transporte})`).join(", ");
-
+  const esBarrido = escenario === "ipv6-64";
+  const esIpv6 = esBarrido || escenario === "ipv6-conocidas";
   return (
     <section className="proyeccion-escala" aria-label="Costo de verificar destinos y servicios">
+      <div className="pe-intro">
+        <p><b>¿Qué cuenta como una prueba?</b> PC1 intenta usar un servicio en un destino. Probar HTTPS en PC2 cuenta como una prueba, aunque el paquete pase por dos switches y un router.</p>
+        <button type="button" className="hub-button" onClick={() => { elegirEscenario("ipv4-10x255"); elegirServicios(2); }}>
+          Ver un ejemplo con 10 subredes
+        </button>
+      </div>
       <div className="pe-controles">
         <label>Escenario
           <select value={escenario} onChange={e => elegirEscenario(e.target.value as IdEscenarioEscala)}>
@@ -33,37 +84,23 @@ export default function ProyeccionEscala() {
         </label>
         <label>Servicios por destino
           <select value={servicios} onChange={e => elegirServicios(Number(e.target.value))}>
-            {serviciosPorDestino.map((servicio, i) =>
-              <option key={servicio.nombre} value={i + 1}>{i + 1} · {serviciosPorDestino.slice(0, i + 1).map(s => s.nombre).join(" + ")}</option>
+            {catalogo.map((servicio, i) =>
+              <option key={servicio.nombre} value={i + 1}>{catalogo.slice(0, i + 1).map(s => s.nombre).join(" + ")}</option>
             )}
           </select>
         </label>
       </div>
-      <div className="pe-resumen" aria-live="polite" aria-atomic="true">
-        <p className="pe-etiqueta">Pruebas para cubrir todo el escenario</p>
-        <p className="pe-total" data-testid="pruebas-proyectadas">{formatearCantidad(pruebas)}</p>
-        <p>{formatearCantidad(destinos)} {unidad} × {servicios} {servicios === 1 ? "servicio" : "servicios"} por destino</p>
-        <p className="pe-supuesto">{descripcion}</p>
-        <p className="pe-tiempo">En serie, a {msSupuestosPorPrueba} ms por prueba: <strong>{formatearDuracion(milisegundos)}</strong>. Tiempo supuesto, no medido.</p>
-      </div>
-      <p>Por cada {esEspacioCompleto ? "dirección candidata" : "PC"} se {servicios === 1 ? "hace 1 prueba" : `hacen ${servicios} pruebas`}.
-        {" "}Agregar otro servicio a {esEspacioCompleto ? "todas las direcciones" : "la lista"} sumaría <b>{formatearCantidad(destinos)} {destinos === 1n ? "prueba" : "pruebas"}</b>.</p>
-      <p className="pe-lectura">{esEspacioCompleto
-        ? "Recorrer todo el espacio no es comprobar PCs instaladas. Se cuenta cada dirección de la /64, incluso si no tiene un equipo."
-        : esIpv6
-          ? "Si conocés las 255 PCs, son las únicas que se prueban. Pasar de IPv4 a IPv6 no multiplica esas pruebas."
-          : "Suponemos que todos los servicios elegidos funcionan. Para confirmarlo, PC1 necesita comprobar hasta el último par destino–servicio."}</p>
+      <CuentaDePruebas escenario={escenario} servicios={servicios} />
       {esIpv6 && <button type="button" className="hub-button pe-contraste"
-        onClick={() => elegirEscenario(esEspacioCompleto ? "ipv6-conocidas" : "ipv6-64")}>
-        {esEspacioCompleto ? "Comparar con 255 PCs conocidas" : "Comparar con toda la /64"}
+        onClick={() => elegirEscenario(esBarrido ? "ipv6-conocidas" : "ipv6-64")}>
+        {esBarrido ? "Comparar con 255 PCs conocidas" : "Comparar con toda la /64"}
       </button>}
       <div className="pe-teoria">
         <button type="button" className="hub-button" aria-expanded={mostrarTeoria} aria-controls="explicacion-escala"
           onClick={() => cambiarTeoria(!mostrarTeoria)}>¿Dónde entra la complejidad?</button>
         <div id="explicacion-escala" hidden={!mostrarTeoria}>
-          <p>Una prueba comprueba si PC1 puede usar un servicio en un destino. En este ejemplo: {serviciosElegidos}. No contamos los saltos del paquete ni los pasos internos de los autómatas.</p>
-          <p>Con <b>D destinos</b> y <b>S servicios</b>, cubrirlos todos requiere <b>D × S</b> pruebas. Con servicios fijos el crecimiento es lineal, <b>Θ(D)</b>: duplicar las PCs duplica el trabajo. Si la pregunta es si todos cumplen, el primer fallo alcanza para responder «no».</p>
-          <p>Si recorrés cada dirección con <b>b bits de host</b>, hay <b>2ᵇ</b> candidatas. Un bit más duplica el espacio. En IPv6 /64 quedan 128 − 64 = 64 bits: con un servicio serían <b>2⁶⁴ pruebas</b>. Es exponencial respecto de los bits, no respecto de las PCs conocidas.</p>
+          <p><b>Si duplicás las PCs y mantenés los servicios, duplicás las pruebas.</b> Con D destinos y S servicios, revisar todos los pares cuesta D × S pruebas. Si S no cambia, ese crecimiento es lineal: Θ(D). Para afirmar que todos funcionan se necesitan todas las pruebas; para responder «no», alcanza el primer fallo.</p>
+          <p><b>Si en cambio recorrés todas las direcciones, cada bit libre duplica los candidatos.</b> Con b bits son 2ᵇ direcciones: es exponencial respecto de los bits. Una /64 con solo 255 PCs conocidas sigue teniendo una lista de 255; el salto a 2⁶⁴ aparece únicamente si decidís revisar todo el espacio.</p>
         </div>
       </div>
     </section>
