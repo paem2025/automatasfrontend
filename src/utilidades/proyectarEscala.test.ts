@@ -1,5 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { escenariosEscala, formatearCantidad, formatearDuracion, formatearSegundos, proyectarEscala } from "./proyectarEscala";
+import {
+  cantidadesSubredes, escenariosEscala, formatearCantidad, formatearDuracion, formatearSegundos,
+  prefijosComparacion, proyectarEscala, proyectarSubredes
+} from "./proyectarEscala";
+
+describe("comparación de subredes IPv4 a capacidad, con PC1 como único origen", () => {
+  it.each([
+    [24, 1, 256n, 253n, 253n],
+    [24, 50, 256n, 253n, 12_650n],
+    [24, 100, 256n, 253n, 25_300n],
+    [16, 1, 65_536n, 65_533n, 65_533n],
+    [16, 50, 65_536n, 65_533n, 3_276_650n],
+    [16, 100, 65_536n, 65_533n, 6_553_300n]
+  ] as const)("con /%i y %i subred(es), descuenta tres direcciones en CADA subred", (prefijo, cantidad, direcciones, pcs, destinos) => {
+    expect(proyectarSubredes(prefijo, cantidad, 1)).toEqual({
+      direccionesPorSubred: direcciones, pcsPorSubred: pcs, destinos, pruebas: destinos, milisegundos: destinos * 100n
+    });
+    const dosServicios = proyectarSubredes(prefijo, cantidad, 2, 150);
+    expect(dosServicios.destinos).toBe(destinos);
+    expect(dosServicios.pruebas).toBe(destinos * 2n);
+    expect(dosServicios.milisegundos).toBe(destinos * 2n * 150n);
+  });
+
+  it("recorre primero /24 y luego /16, creciendo linealmente con las subredes a servicios fijos", () => {
+    expect(prefijosComparacion).toEqual([24, 16]);
+    expect(cantidadesSubredes).toEqual([1, 50, 100]);
+    for (const prefijo of prefijosComparacion) {
+      const [una, cincuenta, cien] = cantidadesSubredes.map(cantidad => proyectarSubredes(prefijo, cantidad, 3));
+      expect(cincuenta.pruebas).toBe(50n * una.pruebas);
+      expect(cien.pruebas).toBe(2n * cincuenta.pruebas);
+    }
+  });
+});
 
 describe("cuenta de destinos que se muestra en cada escenario", () => {
   it.each([

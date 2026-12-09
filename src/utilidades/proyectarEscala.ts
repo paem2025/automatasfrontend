@@ -3,6 +3,11 @@ export const formatearCantidad = (valor: bigint): string => numeros.format(valor
 
 // Una sola fuente para el valor proyectado y las operaciones que se explican en pantalla.
 const pcsPorSubred = 255n;
+export const prefijosComparacion = [24, 16] as const;
+export type PrefijoComparacion = typeof prefijosComparacion[number];
+export const cantidadesSubredes = [1, 50, 100] as const;
+export type CantidadSubredes = typeof cantidadesSubredes[number];
+
 function contarPCsConocidas(subredes: bigint) {
   const destinos = subredes * pcsPorSubred;
   return {
@@ -25,6 +30,7 @@ function contarPCsIPv4(prefijo: number) {
   const destinos = direcciones - reservas;
   return {
     destinos,
+    direccionesPorSubred: direcciones,
     cuentaDestinos: `${cuenta} ${formatearCantidad(direcciones)} − ${reservas} = ${formatearCantidad(destinos)} PCs.`,
     descripcion: "Se reserva una dirección para la red, otra para broadcast y otra para el gateway. Suponemos una PC por cada dirección restante."
   };
@@ -59,14 +65,26 @@ function enteroPositivo(valor: number, nombre: string): bigint {
   return BigInt(valor);
 }
 
+function calcularCarga(destinos: bigint, servicios: number, msPorPrueba: number) {
+  const pruebas = destinos * enteroPositivo(servicios, "La cantidad de servicios");
+  const milisegundos = pruebas * enteroPositivo(msPorPrueba, "El tiempo por prueba");
+  return { destinos, pruebas, milisegundos };
+}
+
+/** PC1 verifica cada servicio en cada PC de las subredes de destino, sin enumerarlas. */
+export function proyectarSubredes(prefijo: PrefijoComparacion, subredes: CantidadSubredes, servicios: number, msPorPrueba = 100) {
+  if (!prefijosComparacion.includes(prefijo) || !cantidadesSubredes.includes(subredes)) {
+    throw new RangeError("El prefijo o el número de subredes no pertenece a la comparación.");
+  }
+  const { destinos: pcsPorSubred, direccionesPorSubred } = contarPCsIPv4(prefijo);
+  return { pcsPorSubred, direccionesPorSubred, ...calcularCarga(pcsPorSubred * BigInt(subredes), servicios, msPorPrueba) };
+}
+
 /** Proyección de la revisión completa, sin enumerar candidatos ni invocar al simulador. */
 export function proyectarEscala(id: IdEscenarioEscala, servicios: number, msPorPrueba = 100) {
   const escenario = escenariosEscala.find(opcion => opcion.id === id);
   if (!escenario) throw new RangeError("Escenario de escala desconocido.");
-  const { destinos } = escenario;
-  const pruebas = destinos * enteroPositivo(servicios, "La cantidad de servicios");
-  const milisegundos = pruebas * enteroPositivo(msPorPrueba, "El tiempo por prueba");
-  return { destinos, pruebas, milisegundos };
+  return calcularCarga(escenario.destinos, servicios, msPorPrueba);
 }
 
 const segundo = 1000n;

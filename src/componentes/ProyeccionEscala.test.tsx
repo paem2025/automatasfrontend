@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import PaginaSimulador from "./PaginaSimulador";
 import ProyeccionEscala, { CuentaDePruebas } from "./ProyeccionEscala";
+import RecorridoSubredes from "./RecorridoSubredes";
 
 describe("proyección de escala en el simulador", () => {
   it("ofrece un acceso habilitado antes de simular, sin reemplazar al verificador", () => {
@@ -13,17 +14,29 @@ describe("proyección de escala en el simulador", () => {
     expect(html).not.toContain('data-testid="pruebas-proyectadas"');
   });
 
-  it("comienza con un destino y una prueba; ofrece PCs conocidas y el espacio completo de una /64 por separado", () => {
+  it("comienza con una /24 y conserva la topología original, las PCs conocidas y toda una /64 como escenarios separados", () => {
     const html = renderToStaticMarkup(<ProyeccionEscala />);
-    expect(html).toMatch(/data-testid="pruebas-proyectadas"[^>]*>1<\//u);
+    expect(html).toMatch(/data-testid="pruebas-proyectadas"[^>]*>253<\//u);
     for (const valor of ["actual", "ipv4-255", "ipv4-10x255", "ipv4-16", "ipv4-8", "ipv6-conocidas", "ipv6-64"]) {
       expect(html).toContain(`<option value="${valor}"`);
     }
     expect(html).toContain("Servicios por destino");
     expect(html).toContain("HTTPS");
     expect(html).toContain("DNS");
-    expect(html).toContain(">Ver un ejemplo con 10 subredes</button>");
+    expect(html).toContain("Pruebas por cantidad de subredes");
+    expect(html).toContain("Paso 1 de 6");
   });
+
+  it.each(["506", "25.300", "50.600", "131.066", "6.553.300", "13.106.600"].map((total, paso) => ({ paso, total })))(
+    "expone el paso $paso del recorrido con dos servicios y su total $total", ({ paso, total }) => {
+      const html = renderToStaticMarkup(<RecorridoSubredes paso={paso} servicios={2} msPorPrueba={100} onCambiarPaso={() => {}} />);
+      expect(html).toContain(`Paso ${paso + 1} de 6`);
+      expect(html).toContain(`data-testid="pruebas-proyectadas">${total}</span>`);
+      expect(html).toContain("mismos servicios y misma escala");
+      expect(/<button[^>]* disabled=""[^>]*>Anterior<\/button>/u.test(html)).toBe(paso === 0);
+      expect(/<button[^>]* disabled=""[^>]*>Siguiente<\/button>/u.test(html)).toBe(paso === 5);
+    }
+  );
 
   it("desglosa los destinos, las pruebas por servicio y la conversión del tiempo del ejemplo guiado", () => {
     const texto = renderToStaticMarkup(<CuentaDePruebas escenario="ipv4-10x255" servicios={2} />).replace(/<[^>]+>/g, " ");

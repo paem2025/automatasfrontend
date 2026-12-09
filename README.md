@@ -167,7 +167,11 @@ src/
 Desde el centro de control se abre una proyección matemática independiente de la simulación.
 PC1 es el único origen: una prueba representa un par (destino, servicio), no un paquete ni un salto.
 Comprobar **todos** los pares exige D × S pruebas; con un número fijo de servicios el costo es lineal en D.
-Por ejemplo, 10 subredes con 255 PCs y dos servicios requieren 5.100 pruebas.
+El recorrido inicial permite seleccionar 1, 50 y 100 subredes IPv4: primero /24, luego /16.
+Suponiendo ocupación completa y reservando red, broadcast y un gateway por subred, se obtienen
+253 o 65.533 PCs por subred, respectivamente. Con HTTPS, 50 subredes requieren 12.650 o
+3.276.650 pruebas; al agregar DNS, ambos totales se duplican. Las barras muestran pruebas,
+no tiempo, y se escalan de cero al máximo del prefijo y los servicios seleccionados.
 
 Una lista conocida de 255 PCs exige el mismo número de pruebas en IPv4 e IPv6. Recorrer
 todas las direcciones de una IPv6 /64 es una tarea distinta: hay 2⁶⁴ candidatas, no necesariamente

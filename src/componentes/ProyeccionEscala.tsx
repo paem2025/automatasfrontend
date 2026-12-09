@@ -3,6 +3,7 @@ import {
   escenariosEscala, formatearCantidad, formatearDuracion, formatearSegundos, proyectarEscala, type IdEscenarioEscala
 } from "../utilidades/proyectarEscala";
 import "./proyeccionEscala.css";
+import RecorridoSubredes from "./RecorridoSubredes";
 
 const catalogo = [
   { nombre: "HTTPS", transporte: "TCP/443" },
@@ -63,7 +64,8 @@ export function CuentaDePruebas({ escenario, servicios }: { escenario: IdEscenar
 }
 
 export default function ProyeccionEscala() {
-  const [escenario, elegirEscenario] = useState<IdEscenarioEscala>("actual");
+  const [escenario, elegirEscenario] = useState<IdEscenarioEscala | "subredes">("subredes");
+  const [paso, cambiarPaso] = useState(0);
   const [servicios, elegirServicios] = useState(1);
   const [mostrarTeoria, cambiarTeoria] = useState(false);
   const esBarrido = escenario === "ipv6-64";
@@ -71,15 +73,16 @@ export default function ProyeccionEscala() {
   return (
     <section className="proyeccion-escala" aria-label="Costo de verificar destinos y servicios">
       <div className="pe-intro">
-        <p><b>¿Qué cuenta como una prueba?</b> PC1 intenta usar un servicio en un destino. Probar HTTPS en PC2 cuenta como una prueba, aunque el paquete pase por dos switches y un router.</p>
-        <button type="button" className="hub-button" onClick={() => { elegirEscenario("ipv4-10x255"); elegirServicios(2); }}>
-          Ver un ejemplo con 10 subredes
-        </button>
+        <p><b>Una prueba = un servicio en un destino.</b> PC1 es siempre el origen; no contamos switches ni saltos del paquete.
+          {escenario === "subredes" && " Con «Siguiente» recorrés 1, 50 y 100 subredes /24 y después repetís con /16."}</p>
       </div>
       <div className="pe-controles">
         <label>Escenario
-          <select value={escenario} onChange={e => elegirEscenario(e.target.value as IdEscenarioEscala)}>
-            {escenariosEscala.map(opcion => <option key={opcion.id} value={opcion.id}>{opcion.etiqueta}</option>)}
+          <select value={escenario} onChange={e => elegirEscenario(e.target.value as typeof escenario)}>
+            <option value="subredes">Comparar subredes IPv4: /24 y /16</option>
+            <optgroup label="Otros escenarios">
+              {escenariosEscala.map(opcion => <option key={opcion.id} value={opcion.id}>{opcion.etiqueta}</option>)}
+            </optgroup>
           </select>
         </label>
         <label>Servicios por destino
@@ -90,7 +93,9 @@ export default function ProyeccionEscala() {
           </select>
         </label>
       </div>
-      <CuentaDePruebas escenario={escenario} servicios={servicios} />
+      {escenario === "subredes"
+        ? <RecorridoSubredes paso={paso} onCambiarPaso={cambiarPaso} servicios={servicios} msPorPrueba={msPorPrueba} />
+        : <CuentaDePruebas escenario={escenario} servicios={servicios} />}
       {esIpv6 && <button type="button" className="hub-button pe-contraste"
         onClick={() => elegirEscenario(esBarrido ? "ipv6-conocidas" : "ipv6-64")}>
         {esBarrido ? "Comparar con 255 PCs conocidas" : "Comparar con toda la /64"}
