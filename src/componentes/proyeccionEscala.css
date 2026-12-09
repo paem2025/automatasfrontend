@@ -1,0 +1,16 @@
+.proyeccion-escala { display: grid; gap: .8rem; color: var(--text-main); }
+.proyeccion-escala p { margin: 0; line-height: 1.45; }
+.pe-controles { display: grid; gap: .7rem; grid-template-columns: 1.4fr 1fr; }
+.pe-controles label { display: grid; gap: .3rem; min-width: 0; color: var(--text-muted); font-size: .9rem; }
+.pe-controles select { min-width: 0; width: 100%; background: #0b1824; color: var(--text-main); border: 1px solid #456078; padding: .5rem; border-radius: .45rem; font: inherit; }
+.pe-resumen { min-width: 0; border: 1px solid var(--panel-border); border-left: 3px solid #68b6f5; border-radius: .65rem; padding: .8rem 1rem; background: #102337; overflow-wrap: anywhere; }
+.pe-etiqueta { color: #b8d8f1; font-size: .85rem; }
+.pe-resumen .pe-total { font-size: clamp(1.45rem, 4vw, 2rem); font-weight: 700; font-variant-numeric: tabular-nums; }
+.pe-supuesto, .pe-tiempo, .pe-teoria p { color: var(--text-muted); font-size: .88rem; }
+.pe-resumen .pe-tiempo { border-top: 1px solid var(--panel-border); margin-top: .6rem; padding-top: .55rem; }
+.pe-tiempo strong, .pe-teoria b { color: var(--text-main); }
+.pe-lectura { max-width: 75ch; }
+.pe-contraste { justify-self: start; }
+.pe-teoria { border-top: 1px solid var(--panel-border); padding-top: .65rem; }
+.pe-teoria p { margin-top: .5rem; }
+@media (max-width: 600px) { .pe-controles { grid-template-columns: minmax(0, 1fr); } }

@@ -33,6 +33,7 @@ import FormularioConfigRouter from "./FormularioConfigRouter";
 import ResultadoSimulacion from "./ResultadoSimulacion";
 import ReproduccionTransiciones from "./ReproduccionTransiciones";
 import VerificadorDestinos from "./VerificadorDestinos";
+import ProyeccionEscala from "./ProyeccionEscala";
 
 const usarModoSimulado = import.meta.env.VITE_USE_MOCK === "true";
 const CLAVE_ALMACENAMIENTO_CONFIGURACION = "simulador_automatas_red_config_v1";
@@ -44,6 +45,7 @@ type VistaModal =
   | "networkAutomata"
   | "protocolAutomata"
   | "verificadorDestinos"
+  | "proyeccionEscala"
   | "scenarioComparison"
   | "errorDetails"
   | null;
@@ -391,6 +393,9 @@ export default function PaginaSimulador() {
           <button className="hub-button" type="button" disabled={isLoading} onClick={() => setActiveModal("verificadorDestinos")}>
             Verificador de destinos
           </button>
+          <button className="hub-button" type="button" aria-haspopup="dialog" disabled={isLoading} onClick={() => setActiveModal("proyeccionEscala")}>
+            ¿Qué pasa si crece la red?
+          </button>
           <button className="hub-button" type="button" disabled={!result && !apiError} onClick={exportTextReport}>
             Exportar TXT
           </button>
@@ -595,6 +600,16 @@ export default function PaginaSimulador() {
         onClose={() => setActiveModal(null)}
       >
         <VerificadorDestinos configuracion={requestPayload} />
+      </ModalEmergente>
+
+      <ModalEmergente
+        open={activeModal === "proyeccionEscala"}
+        title="¿Qué pasa si crece la red?"
+        subtitle="Proyección matemática desde PC1: no cambia la topología ni se envían paquetes."
+        size="lg"
+        onClose={() => setActiveModal(null)}
+      >
+        <ProyeccionEscala />
       </ModalEmergente>
 
       <ModalEmergente
