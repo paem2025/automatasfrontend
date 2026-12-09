@@ -98,7 +98,7 @@ export default function ProyeccionEscala() {
         <div id="explicacion-escala" hidden={!mostrarTeoria}>
           <p><b>Medimos el trabajo de revisar la lista, no el de dibujar la gráfica.</b> Con D destinos y S servicios, revisar todos los pares cuesta D × S pruebas. Con servicios fijos el costo es lineal, Θ(D): duplicar los destinos duplica las pruebas.</p>
           {vista === "ipv6" && <p>Solo si se revisa cada dirección, con b bits libres hay 2ᵇ candidatas. Es exponencial respecto de los bits, no respecto de las PCs conocidas.</p>}
-          <p>El verificador del simulador evalúa un servicio por ejecución. Esta proyección suma el trabajo que exigirían todos los servicios elegidos, sin ejecutarlos.</p>
+          <p>«Simular paquete» evalúa una comunicación de PC1 a PC2. Esta proyección solo cuenta las pruebas que harían falta para los destinos y servicios elegidos; no las ejecuta.</p>
         </div>
       </div>
     </section>

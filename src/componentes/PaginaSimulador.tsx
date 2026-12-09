@@ -32,7 +32,6 @@ import ModalEmergente from "./ModalEmergente";
 import FormularioConfigRouter from "./FormularioConfigRouter";
 import ResultadoSimulacion from "./ResultadoSimulacion";
 import ReproduccionTransiciones from "./ReproduccionTransiciones";
-import VerificadorDestinos from "./VerificadorDestinos";
 import ProyeccionEscala from "./ProyeccionEscala";
 
 const usarModoSimulado = import.meta.env.VITE_USE_MOCK === "true";
@@ -44,7 +43,6 @@ type VistaModal =
   | "result"
   | "networkAutomata"
   | "protocolAutomata"
-  | "verificadorDestinos"
   | "proyeccionEscala"
   | "scenarioComparison"
   | "errorDetails"
@@ -390,9 +388,6 @@ export default function PaginaSimulador() {
           <button className="hub-button" type="button" disabled={!result} onClick={() => setActiveModal("protocolAutomata")}>
             Automata de protocolo
           </button>
-          <button className="hub-button" type="button" disabled={isLoading} onClick={() => setActiveModal("verificadorDestinos")}>
-            Verificador de destinos
-          </button>
           <button className="hub-button" type="button" aria-haspopup="dialog" disabled={isLoading} onClick={() => setActiveModal("proyeccionEscala")}>
             ¿Qué pasa si crece la red?
           </button>
@@ -590,16 +585,6 @@ export default function PaginaSimulador() {
           transitions={selectedNetworkTrace}
           languageAnalysis={result?.revisedNetworkLanguage}
         />
-      </ModalEmergente>
-
-      <ModalEmergente
-        open={activeModal === "verificadorDestinos"}
-        title="Verificador de destinos"
-        subtitle="Una misma PC de origen y un mismo servicio. Verificá los destinos en orden hasta encontrar el primer fallo."
-        size="xl"
-        onClose={() => setActiveModal(null)}
-      >
-        <VerificadorDestinos configuracion={requestPayload} />
       </ModalEmergente>
 
       <ModalEmergente

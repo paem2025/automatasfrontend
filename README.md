@@ -3,25 +3,6 @@
 Frontend educativo para visualizar una topologia de red, simular el envio de
 paquetes y explicar el recorrido mediante automatas finitos.
 
-## Verificador de destinos
-
-Desde el centro de control, **Verificador de destinos** responde: «¿PC1 puede
-comunicarse con todos los destinos usando el servicio elegido?». No necesita una
-simulación previa. Cada fila ocupa por turno el lugar de PC2 en la misma topología:
-se mantienen PC1, los dos switches, el router y el transporte/puerto.
-
-El verificador reutiliza la simulación individual. Si una PC falla, muestra su
-nombre, distingue **red** de **protocolo** e indica el motivo. Los destinos
-posteriores quedan **sin evaluar**: no hace falta probarlos para responder «no».
-Para responder «sí» debe comprobarlos todos. Si el simulador no responde, el
-resultado es **inconcluso**, no un rechazo de la red simulada.
-
-Para la demostración, usá TCP/443, cargá el ejemplo con error de protocolo en
-PC-B y verificá. Después habilitá el servicio de PC-B y repetí: esta vez la
-verificación debe continuar con PC-C. Con una lista no vacía de D destinos,
-el mejor caso es una simulación y el peor son D, suponiendo que cada consulta
-al simulador devuelve un resultado. No se envían paquetes a las IP ingresadas.
-
 ## Requisitos previos
 
 - Node.js 20.19 o superior. Tambien sirve Node.js 22.12 o superior.
@@ -175,8 +156,8 @@ no tiempo. Para cada prefijo, el eje va de cero al costo de 100 subredes con tre
 por eso duplicar los servicios duplica el largo de las barras. El eje cambia al elegir otro
 prefijo: para comparar /24 y /16 se muestran ambos totales bajo la misma hipótesis de ocupación.
 Si la lista de PCs no cambia, cambiar la máscara no agrega pruebas.
-El verificador evalúa un servicio por ejecución y puede detenerse ante el primer fallo. La
-proyección, en cambio, cuenta el costo de revisar todos los pares, no pruebas ya realizadas.
+«Simular paquete» evalúa una comunicación de PC1 a PC2. La proyección cuenta el costo
+de revisar todos los pares de destinos y servicios, sin ejecutar esas simulaciones.
 
 Una lista conocida de 255 PCs exige el mismo número de pruebas en IPv4 e IPv6. Recorrer
 todas las direcciones de una IPv6 /64 es una tarea distinta: hay 2⁶⁴ candidatas, no necesariamente

@@ -5,9 +5,10 @@ import ProyeccionEscala, { CuentaDePruebas } from "./ProyeccionEscala";
 import RecorridoSubredes from "./RecorridoSubredes";
 
 describe("proyección de escala en el simulador", () => {
-  it("ofrece un acceso habilitado antes de simular, sin reemplazar al verificador", () => {
+  it("conserva la simulación individual y la proyección, sin el acceso a la verificación por lotes", () => {
     const html = renderToStaticMarkup(<PaginaSimulador />);
-    expect(html).toContain(">Verificador de destinos</button>");
+    expect(html).not.toContain("Verificador de destinos");
+    expect(html).toContain(">Simular paquete</button>");
     const acceso = html.match(/<button\b[^>]*>¿Qué pasa si crece la red\?<\/button>/u)?.[0];
     expect(acceso).toBeDefined();
     expect(acceso).not.toContain("disabled");
