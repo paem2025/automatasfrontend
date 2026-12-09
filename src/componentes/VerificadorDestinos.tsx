@@ -181,7 +181,7 @@ export default function VerificadorDestinos({ configuracion }: { configuracion: 
       </div>}
       <details className="vd-teoria">
         <summary>¿Por qué termina y cuántas pruebas necesita?</summary>
-        <p>Cada simulación produce una respuesta y la lista es finita. Si un destino falla, ya hay un contraejemplo; para responder «sí» es necesario comprobarlos todos.</p>
+        <p>La lista es finita y se intenta cada destino a lo sumo una vez. Si la simulación confirma un fallo de red o de protocolo, ya hay un contraejemplo. Si el simulador no responde, el resultado es inconcluso: no es un fallo demostrado de la PC.</p>
         <p>Con D destinos y un servicio fijo, el mejor caso es 1 comprobación (falla el primero) y el peor es D (fallan recién al final o pasan todos). El número de comprobaciones en el peor caso crece linealmente: Θ(D).</p>
       </details>
     </section>

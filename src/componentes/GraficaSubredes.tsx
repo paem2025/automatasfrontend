@@ -1,5 +1,5 @@
 import {
-  cantidadesSubredes, formatearCantidad, proyectarSubredes,
+  cantidadesSubredes, formatearCantidad, proyectarSubredes, serviciosProyectados,
   type CantidadSubredes, type PrefijoComparacion
 } from "../utilidades/proyectarEscala";
 import "./graficaSubredes.css";
@@ -15,12 +15,14 @@ export default function GraficaSubredes({ prefijo, subredes, servicios, onSelecc
   const filas = cantidadesSubredes.map(cantidad => ({
     cantidad, pruebas: proyectarSubredes(prefijo, cantidad, servicios).pruebas
   }));
-  const maximo = filas[filas.length - 1].pruebas;
+  // Escala estable para las tres selecciones de servicios ofrecidas en el modal.
+  const maxSubredes = cantidadesSubredes[cantidadesSubredes.length - 1];
+  const maximo = proyectarSubredes(prefijo, maxSubredes, serviciosProyectados.length).pruebas;
   return (
     <figure className="grafica-subredes">
       <figcaption>
-        <strong>Pruebas por cantidad de subredes</strong>
-        <span>IPv4 /{prefijo} · {servicios} {servicios === 1 ? "servicio" : "servicios"} por PC. Elegí una fila para ver la cuenta.</span>
+        <strong>¿Qué pasa al sumar subredes?</strong>
+        <span>Pruebas en IPv4 /{prefijo} · {servicios} {servicios === 1 ? "servicio" : "servicios"} por PC. Elegí una fila para ver la cuenta.</span>
       </figcaption>
       <div className="gs-filas" role="group" aria-label={`Elegir cantidad de subredes /${prefijo}`}>
         {filas.map(({ cantidad, pruebas }) => {
@@ -35,12 +37,13 @@ export default function GraficaSubredes({ prefijo, subredes, servicios, onSelecc
               <strong>{total} pruebas</strong>
             </span>
             <span className="gs-pista" aria-hidden="true">
-              <span className="gs-barra" style={{ width: `${(100n * pruebas) / maximo}%` }} />
+              <span className="gs-barra" style={{ width: `${100 * Number(pruebas) / Number(maximo)}%` }} />
             </span>
           </button>;
         })}
       </div>
-      <p className="gs-escala">Escala lineal de 0 a {formatearCantidad(maximo)} pruebas. Al cambiar el prefijo o los servicios, cambia la escala: compará los números.</p>
+      <div className="gs-eje"><span>0</span><span>{formatearCantidad(maximo)} pruebas</span></div>
+      <p className="gs-escala">El eje llega a {maxSubredes} subredes con {serviciosProyectados.length} servicios. No cambia al sumar servicios; sí al cambiar de prefijo.</p>
     </figure>
   );
 }

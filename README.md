@@ -171,7 +171,12 @@ El recorrido inicial permite seleccionar 1, 50 y 100 subredes IPv4: primero /24,
 Suponiendo ocupación completa y reservando red, broadcast y un gateway por subred, se obtienen
 253 o 65.533 PCs por subred, respectivamente. Con HTTPS, 50 subredes requieren 12.650 o
 3.276.650 pruebas; al agregar DNS, ambos totales se duplican. Las barras muestran pruebas,
-no tiempo, y se escalan de cero al máximo del prefijo y los servicios seleccionados.
+no tiempo. Para cada prefijo, el eje va de cero al costo de 100 subredes con tres servicios;
+por eso duplicar los servicios duplica el largo de las barras. El eje cambia al elegir otro
+prefijo: para comparar /24 y /16 se muestran ambos totales bajo la misma hipótesis de ocupación.
+Si la lista de PCs no cambia, cambiar la máscara no agrega pruebas.
+El verificador evalúa un servicio por ejecución y puede detenerse ante el primer fallo. La
+proyección, en cambio, cuenta el costo de revisar todos los pares, no pruebas ya realizadas.
 
 Una lista conocida de 255 PCs exige el mismo número de pruebas en IPv4 e IPv6. Recorrer
 todas las direcciones de una IPv6 /64 es una tarea distinta: hay 2⁶⁴ candidatas, no necesariamente

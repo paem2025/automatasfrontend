@@ -19,7 +19,6 @@
 .pe-total .pe-operacion { font-size: clamp(1rem, 2.2vw, 1.25rem); }
 .pe-total strong { color: #a2d9ff; }
 .pe-tiempo { padding-left: .7rem; border-left: 2px solid #547898; font-variant-numeric: tabular-nums; }
-.pe-contraste { justify-self: start; }
 .pe-teoria { border-top: 1px solid var(--panel-border); padding-top: .55rem; }
 .pe-teoria p { margin-top: .45rem; }
 .pe-recorrido { display: grid; gap: .8rem; min-width: 0; }
@@ -33,11 +32,7 @@
 .pe-calculo p { font-size: .9rem; }
 .pe-calculo .pe-resultado { font-size: 1rem; }
 .pe-resultado strong { color: #afe1ff; }
-.pe-misma-escala { margin: 0; border-top: 1px solid var(--panel-border); padding-top: .45rem; display: grid; gap: .25rem; font-size: .87rem; }
-.pe-par { display: grid; grid-template-columns: 3ch minmax(2rem,1fr) minmax(15ch,max-content); gap: .6rem; align-items: center; font-variant-numeric: tabular-nums; }
-.pe-par b { text-align: right; }
-.pe-pista-par { background: #253b50; }
-.pe-pista-par > span { display: block; height: .38rem; background: #a8d0f3; }
+.pe-compara-prefijos { border-top: 1px solid var(--panel-border); padding-top: .55rem; font-size: .9rem; font-variant-numeric: tabular-nums; }
 @media (max-width: 670px) { .pe-comparacion { grid-template-columns: minmax(0,1fr); gap: .6rem; } }
 @media (max-width: 600px) {
   .pe-controles, .pe-pasos { grid-template-columns: minmax(0,1fr); }

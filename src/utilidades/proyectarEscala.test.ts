@@ -38,7 +38,6 @@ describe("cuenta de destinos que se muestra en cada escenario", () => {
     ["actual", "PC1 → PC2: 1 destino."],
     ["ipv4-255", "1 subred × 255 PCs por subred = 255 destinos."],
     ["ipv4-10x255", "10 subredes × 255 PCs por subred = 2.550 destinos."],
-    ["ipv4-16", "32 − 16 = 16 bits libres. 2¹⁶ = 65.536 direcciones. 65.536 − 3 = 65.533 PCs."],
     ["ipv4-8", "32 − 8 = 24 bits libres. 2²⁴ = 16.777.216 direcciones. 16.777.216 − 3 = 16.777.213 PCs."],
     ["ipv6-conocidas", "255 PCs en la lista = 255 destinos."],
     ["ipv6-64", "128 − 64 = 64 bits libres. 2⁶⁴ = 18.446.744.073.709.551.616 direcciones."]
@@ -65,7 +64,7 @@ describe("proyección de una PC hacia muchos destinos y servicios", () => {
   });
 
   it("al proyectar ocupación completa IPv4 excluye red, broadcast y puerta de enlace", () => {
-    expect(proyectarEscala("ipv4-16", 1).destinos).toBe(65_533n);
+    expect(proyectarSubredes(16, 1, 1).destinos).toBe(65_533n);
     expect(proyectarEscala("ipv4-8", 1).destinos).toBe(16_777_213n);
   });
 

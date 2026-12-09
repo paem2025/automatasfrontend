@@ -1,5 +1,10 @@
 const numeros = new Intl.NumberFormat("es-AR", { useGrouping: true });
 export const formatearCantidad = (valor: bigint): string => numeros.format(valor);
+export const serviciosProyectados = [
+  { nombre: "HTTPS", transporte: "TCP/443" },
+  { nombre: "DNS", transporte: "UDP/53" },
+  { nombre: "HTTP", transporte: "TCP/80" }
+] as const;
 
 // Una sola fuente para el valor proyectado y las operaciones que se explican en pantalla.
 const pcsPorSubred = 255n;
@@ -46,7 +51,6 @@ export const escenariosEscala = [
     descripcion: "Se cuentan solo las PCs de la lista. Una /23 permite conectar esas PCs y el gateway." },
   { id: "ipv4-10x255", etiqueta: "IPv4 · 10 subredes con 255 PCs", ...contarPCsConocidas(10n),
     descripcion: "Cada subred /23 aporta su propia lista de PCs. PC1 sigue siendo el único origen." },
-  { id: "ipv4-16", etiqueta: "IPv4 · una /16 a capacidad", ...contarPCsIPv4(16) },
   { id: "ipv4-8", etiqueta: "IPv4 · una /8 a capacidad", ...contarPCsIPv4(8) },
   { id: "ipv6-conocidas", etiqueta: "IPv6 /64 · 255 PCs conocidas", destinos: pcsPorSubred,
     cuentaDestinos: `${pcsPorSubred} PCs en la lista = ${pcsPorSubred} destinos.`,
