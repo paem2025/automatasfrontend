@@ -33,6 +33,7 @@ import FormularioConfigRouter from "./FormularioConfigRouter";
 import ResultadoSimulacion from "./ResultadoSimulacion";
 import ReproduccionTransiciones from "./ReproduccionTransiciones";
 import ProyeccionEscala from "./ProyeccionEscala";
+import VerificacionModelo from "./VerificacionModelo";
 
 const usarModoSimulado = import.meta.env.VITE_USE_MOCK === "true";
 const CLAVE_ALMACENAMIENTO_CONFIGURACION = "simulador_automatas_red_config_v1";
@@ -44,6 +45,7 @@ type VistaModal =
   | "networkAutomata"
   | "protocolAutomata"
   | "proyeccionEscala"
+  | "verificacionModelo"
   | "scenarioComparison"
   | "errorDetails"
   | null;
@@ -388,6 +390,15 @@ export default function PaginaSimulador() {
           <button className="hub-button" type="button" disabled={!result} onClick={() => setActiveModal("protocolAutomata")}>
             Automata de protocolo
           </button>
+          <button
+            className="hub-button"
+            type="button"
+            aria-haspopup="dialog"
+            disabled={!selectedNetworkAutomata || isLoading}
+            onClick={() => setActiveModal("verificacionModelo")}
+          >
+            Verificar modelo
+          </button>
           <button className="hub-button" type="button" aria-haspopup="dialog" disabled={isLoading} onClick={() => setActiveModal("proyeccionEscala")}>
             ¿Qué pasa si crece la red?
           </button>
@@ -585,6 +596,16 @@ export default function PaginaSimulador() {
           transitions={selectedNetworkTrace}
           languageAnalysis={result?.revisedNetworkLanguage}
         />
+      </ModalEmergente>
+
+      <ModalEmergente
+        open={activeModal === "verificacionModelo"}
+        title="Verificar modelo"
+        subtitle="Reducibilidad: comparar dos AFD de red buscando una palabra que los distinga."
+        size="xl"
+        onClose={() => setActiveModal(null)}
+      >
+        {selectedNetworkAutomata && <VerificacionModelo automata={selectedNetworkAutomata} />}
       </ModalEmergente>
 
       <ModalEmergente

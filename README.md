@@ -337,3 +337,15 @@ No subir:
 La interfaz usa una estetica oscura inspirada en herramientas visuales modernas,
 con paneles, modales, nodos, transiciones y explicaciones separadas para que el
 sistema no parezca una pagina plana de ejercicios.
+
+## Reducibilidad: verificar modelo
+
+Después de una simulación, **Verificar modelo** compara el AFD de red de la
+respuesta con una copia renombrada o una variante que acepta antes del retorno.
+La comparación sólo se ejecuta al presionar **Comparar**. Una búsqueda en el
+autómata producto decide equivalencia por vaciedad de la diferencia simétrica y,
+si encuentra una diferencia, devuelve una palabra testigo con ambos recorridos.
+
+La explicación matemática, el alcance de las variantes, los archivos del código
+y el plan pendiente de complejidad por destinos/subredes están en
+[docs/reducibilidad.md](docs/reducibilidad.md).
