@@ -2642,3 +2642,14 @@ body::before {
     transform: translateY(-2px);
   }
 }
+
+/* Botones de los módulos de Teoría de la Computación */
+.hub-teoria {
+  border-color: rgba(178, 140, 255, 0.55);
+  background: rgba(120, 82, 220, 0.16);
+}
+
+.hub-teoria:hover:not(:disabled) {
+  border-color: rgba(200, 170, 255, 0.85);
+  background: rgba(120, 82, 220, 0.3);
+}

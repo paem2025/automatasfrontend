@@ -288,27 +288,23 @@ VITE_USE_MOCK=false
 
 ## Exportacion
 
-La app permite exportar el resultado en:
-
-- JSON
-- TXT
+La app permite exportar el resultado en TXT.
 
 El reporte incluye configuracion, resultado, pasos y trazas de automatas.
 
 ## Verificacion
 
 ```bash
+npm test
+npm run lint
 npm run build
 npm audit --audit-level=moderate
 ```
 
-Estado verificado:
-
-- Tests frontend: 21 OK.
-- Lint frontend: OK.
-- Build frontend: OK.
-- Conexion esperada con backend: `http://localhost:8080`.
-- Audit NPM: 0 vulnerabilidades moderadas o superiores.
+Las pruebas, el lint, la compilación y la auditoría de dependencias son controles
+distintos. Consultar sus resultados actuales al ejecutar estos comandos; una
+compilación correcta no implica ausencia de avisos de seguridad en dependencias.
+La conexión esperada con el backend es `http://localhost:8080`.
 
 ## Archivos para Git
 
@@ -346,6 +342,15 @@ La comparación sólo se ejecuta al presionar **Comparar**. Una búsqueda en el
 autómata producto decide equivalencia por vaciedad de la diferencia simétrica y,
 si encuentra una diferencia, devuelve una palabra testigo con ambos recorridos.
 
-La explicación matemática, el alcance de las variantes, los archivos del código
-y el plan pendiente de complejidad por destinos/subredes están en
+La explicación matemática, el alcance de las variantes y los archivos del código están en
 [docs/reducibilidad.md](docs/reducibilidad.md).
+
+## Otros ejercicios de Teoría de la Computación
+
+Se conservan los accesos a **Decidibilidad: bucle de ruteo**, **Complejidad:
+Dijkstra vs fuerza bruta** y **¿Qué pasa si crece la red?**. Son ejercicios
+separados de la topología principal: no vuelven a ejecutar la simulación de red,
+no alteran sus autómatas y no envían paquetes reales.
+
+Los supuestos, las cuentas y las conclusiones que sí se pueden defender están
+documentados en [docs/teoria-computacion.md](docs/teoria-computacion.md).

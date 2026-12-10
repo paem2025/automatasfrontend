@@ -59,13 +59,17 @@ El algoritmo presupone definiciones deterministas, completas y válidas, con el 
 
 El resultado «C acepta» significa que se encontró una diferencia entre modelos, no que un paquete fue entregado. La equivalencia se refiere a los lenguajes de los AFD, no a que toda la aplicación o las reglas previas de red sean correctas. Si dos modelos comparten un mismo error, pueden ser equivalentes.
 
-## Alcance acordado para la etapa siguiente
+## Relación con los otros módulos
 
-La complejidad se desarrollará después mediante otro experimento: una PC comprueba un destino, luego los destinos de una subred y después muchas subredes, variando tamaño IPv4 hasta llegar a IPv6. El modelo base tendrá un costo constante C por intento bajo supuestos explícitos de topología, procesamiento, espera y reintentos.
+La verificación de equivalencia convive con tres ejercicios distintos, sin reemplazarlos ni modificar la simulación de red:
 
-Para S subredes con H destinos por subred, N = S × H y el trabajo de una fuente es N intentos. O(SH) y O(N) describen lo mismo. Todas las PCs contra todas sería otro escenario, cuadrático en N. Enumerar un espacio de h bits requiere 2^h intentos: lineal en la cantidad de direcciones y exponencial en h. IPv6 /64 ofrece direcciones candidatas, no 2^64 PCs existentes. Se distinguirán PCs conocidas, direcciones posibles y tiempos hipotéticos. Las direcciones IPv4 de red, broadcast y las asignadas al router se contarán correctamente.
+- **Decidibilidad: bucle de ruteo** estudia llegada, descarte y repetición de configuraciones en un modelo finito y estático. Un paquete que circula sin detenerse no convierte ese problema en indecidible.
+- **Complejidad: Dijkstra vs fuerza bruta** compara dos algoritmos para encontrar un camino de costo mínimo en un grafo ponderado. No compara los AFD ni mide el tiempo de viaje de un paquete.
+- **¿Qué pasa si crece la red?** proyecta el número de pruebas desde una PC hacia destinos y servicios, con tiempos hipotéticos por prueba. No ejecuta esas comunicaciones.
 
-Este nuevo módulo no cambia por ahora la proyección de escala existente, ni agrega métricas de complejidad a la comparación de modelos.
+Para S subredes con H destinos por subred, N = S × H y el trabajo de una fuente es N intentos por servicio. O(SH) y O(N) describen lo mismo si el costo por intento es constante. Todas las PCs contra todas sería otro escenario, cuadrático en N. Enumerar un espacio de h bits requiere 2^h intentos: lineal en la cantidad de direcciones y exponencial en h. IPv6 /64 ofrece direcciones candidatas, no 2^64 PCs existentes.
+
+Estos costos no se suman ni se presentan como una única «complejidad del sistema»: corresponden a entradas, preguntas y unidades diferentes. El alcance y los supuestos de cada ejercicio están en [teoria-computacion.md](teoria-computacion.md).
 
 ## Referencia
 
