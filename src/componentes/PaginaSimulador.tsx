@@ -33,6 +33,8 @@ import FormularioConfigRouter from "./FormularioConfigRouter";
 import ResultadoSimulacion from "./ResultadoSimulacion";
 import ReproduccionTransiciones from "./ReproduccionTransiciones";
 import ProyeccionEscala from "./ProyeccionEscala";
+import BucleRuteo from "./BucleRuteo";
+import ComplejidadRutas from "./ComplejidadRutas";
 
 const usarModoSimulado = import.meta.env.VITE_USE_MOCK === "true";
 const CLAVE_ALMACENAMIENTO_CONFIGURACION = "simulador_automatas_red_config_v1";
@@ -44,6 +46,8 @@ type VistaModal =
   | "networkAutomata"
   | "protocolAutomata"
   | "proyeccionEscala"
+  | "bucleRuteo"
+  | "complejidadRutas"
   | "scenarioComparison"
   | "errorDetails"
   | null;
@@ -391,6 +395,12 @@ export default function PaginaSimulador() {
           <button className="hub-button" type="button" aria-haspopup="dialog" disabled={isLoading} onClick={() => setActiveModal("proyeccionEscala")}>
             ¿Qué pasa si crece la red?
           </button>
+          <button className="hub-button hub-teoria" type="button" aria-haspopup="dialog" onClick={() => setActiveModal("bucleRuteo")}>
+            Decidibilidad: bucle de ruteo
+          </button>
+          <button className="hub-button hub-teoria" type="button" aria-haspopup="dialog" onClick={() => setActiveModal("complejidadRutas")}>
+            Complejidad: Dijkstra vs fuerza bruta
+          </button>
           <button className="hub-button" type="button" disabled={!result && !apiError} onClick={exportTextReport}>
             Exportar TXT
           </button>
@@ -595,6 +605,26 @@ export default function PaginaSimulador() {
         onClose={() => setActiveModal(null)}
       >
         <ProyeccionEscala />
+      </ModalEmergente>
+
+      <ModalEmergente
+        open={activeModal === "bucleRuteo"}
+        title="Decidibilidad: ¿el paquete llega o circula para siempre?"
+        subtitle="Teoría de la Computación · problema de la parada, configuraciones finitas y TTL."
+        size="xl"
+        onClose={() => setActiveModal(null)}
+      >
+        <BucleRuteo />
+      </ModalEmergente>
+
+      <ModalEmergente
+        open={activeModal === "complejidadRutas"}
+        title="Complejidad: buscar la mejor ruta cuando la red crece"
+        subtitle="Teoría de la Computación · algoritmo polinomial frente a búsqueda exhaustiva."
+        size="xl"
+        onClose={() => setActiveModal(null)}
+      >
+        <ComplejidadRutas />
       </ModalEmergente>
 
       <ModalEmergente
