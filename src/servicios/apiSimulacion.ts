@@ -14,6 +14,7 @@ import { formatearNombreProtocolo } from "../utilidades/etiquetasVisuales";
 
 const URL_BASE_API = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.PROD ? "" : "http://localhost:8080");
 const USAR_MODO_SIMULADO = import.meta.env.VITE_USE_MOCK === "true";
+const TIEMPO_MAXIMO_ESPERA_MS = 10_000;
 
 export async function simularPaquete(request: SolicitudSimulacion, signal?: AbortSignal): Promise<RespuestaSimulacion> {
   signal?.throwIfAborted();
@@ -22,12 +23,23 @@ export async function simularPaquete(request: SolicitudSimulacion, signal?: Abor
   }
 
   try {
-    const response = await axios.post<unknown>(`${URL_BASE_API}/api/simulate`, request, signal ? { signal, timeout: 10000 } : undefined);
+    // El límite también se aplica a la llamada principal, que no pasa un AbortSignal.
+    const response = await axios.post<unknown>(`${URL_BASE_API}/api/simulate`, request, {
+      signal,
+      timeout: TIEMPO_MAXIMO_ESPERA_MS
+    });
     return normalizarRespuestaSimulacion(response.data, request);
   } catch (error) {
     signal?.throwIfAborted();
     if (!axios.isAxiosError(error)) {
       throw error;
+    }
+
+    if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT") {
+      throw new Error(
+        `El servidor no respondió en ${TIEMPO_MAXIMO_ESPERA_MS / 1000} segundos. Revisá la conexión y volvé a intentar la simulación.`,
+        { cause: error }
+      );
     }
 
     const message = extraerMensajeError(error.response?.data) ?? error.message ?? "No se pudo conectar con el backend.";

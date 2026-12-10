@@ -131,6 +131,40 @@ describe("integración de teoría y simulación en el centro de control", () => 
     expect(simularPaquete).toHaveBeenCalledTimes(1);
   });
 
+  it("sale de Simulando al vencer los 10 segundos y permite reintentar con un modelo revisado", async () => {
+    const mensajeTimeout = "El servidor no respondió en 10 segundos. Revisá la conexión y volvé a intentar la simulación.";
+    vi.mocked(simularPaquete).mockImplementationOnce(() => new Promise((_, reject) => {
+      setTimeout(() => reject(new Error(mensajeTimeout)), 10_000);
+    }));
+    await montar();
+
+    await pulsar("Simular paquete");
+    expect(simularPaquete).toHaveBeenCalledTimes(1);
+    expect(boton("Simulando...").disabled).toBe(true);
+    expect(boton("Verificar modelo").disabled).toBe(true);
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(9_999); });
+    expect(boton("Simulando...").disabled).toBe(true);
+    expect(modales()).toHaveLength(0);
+    await pulsar("Simulando...");
+    expect(simularPaquete).toHaveBeenCalledTimes(1);
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+    expect(contenedor.textContent).not.toContain("Simulando");
+    expect(boton("Simular paquete").disabled).toBe(false);
+    expect(boton("Verificar modelo").disabled).toBe(true);
+    expect(modales()).toHaveLength(1);
+    expect(modales()[0].textContent).toContain(mensajeTimeout);
+
+    await pulsar("Cerrar", modales()[0]);
+    expect(modales()).toHaveLength(0);
+    await simularYCerrarReproduccion();
+    expect(simularPaquete).toHaveBeenCalledTimes(2);
+    expect(boton("Verificar modelo").disabled).toBe(false);
+    expect(contenedor.textContent).not.toContain(mensajeTimeout);
+    expect(document.body.style.overflow).toBe("");
+  });
+
   it("no confunde una respuesta legacy con un modelo revisado disponible", async () => {
     const soloLegacy = structuredClone(respuesta);
     delete soloLegacy.revisedNetworkAutomata;
