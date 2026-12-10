@@ -34,7 +34,6 @@ import ResultadoSimulacion from "./ResultadoSimulacion";
 import ReproduccionTransiciones from "./ReproduccionTransiciones";
 import ProyeccionEscala from "./ProyeccionEscala";
 import VerificacionModelo from "./VerificacionModelo";
-import BucleRuteo from "./BucleRuteo";
 import ComplejidadRutas from "./ComplejidadRutas";
 
 const usarModoSimulado = import.meta.env.VITE_USE_MOCK === "true";
@@ -48,7 +47,6 @@ type VistaModal =
   | "protocolAutomata"
   | "proyeccionEscala"
   | "verificacionModelo"
-  | "bucleRuteo"
   | "complejidadRutas"
   | "scenarioComparison"
   | "errorDetails"
@@ -406,9 +404,6 @@ export default function PaginaSimulador() {
           <button className="hub-button" type="button" aria-haspopup="dialog" disabled={isLoading} onClick={() => setActiveModal("proyeccionEscala")}>
             ¿Qué pasa si crece la red?
           </button>
-          <button className="hub-button hub-teoria" type="button" aria-haspopup="dialog" onClick={() => setActiveModal("bucleRuteo")}>
-            Decidibilidad: bucle de ruteo
-          </button>
           <button className="hub-button hub-teoria" type="button" aria-haspopup="dialog" onClick={() => setActiveModal("complejidadRutas")}>
             Complejidad: Dijkstra vs fuerza bruta
           </button>
@@ -626,16 +621,6 @@ export default function PaginaSimulador() {
         onClose={() => setActiveModal(null)}
       >
         <ProyeccionEscala />
-      </ModalEmergente>
-
-      <ModalEmergente
-        open={activeModal === "bucleRuteo"}
-        title="Decidibilidad: llegada, descarte o ciclo"
-        subtitle="Modelo finito: distinguir la circulación del paquete del análisis que decide qué ocurre."
-        size="xl"
-        onClose={() => setActiveModal(null)}
-      >
-        <BucleRuteo />
       </ModalEmergente>
 
       <ModalEmergente

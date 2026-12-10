@@ -1,59 +1,21 @@
-/* Módulos de Teoría de la Computación: bucle de ruteo (decidibilidad) y complejidad de rutas. */
+/* Módulo de Teoría de la Computación: complejidad de rutas. */
 .mt-modulo { display: grid; gap: .9rem; color: var(--text-main); }
 .mt-modulo > *, .mt-carril { min-width: 0; }
-.mt-modulo :is(p, h3, ol) { margin: 0; }
+.mt-modulo :is(p, h3) { margin: 0; }
 .mt-intro { line-height: 1.45; color: var(--text-muted); }
 .mt-intro strong, .mt-intro em { color: var(--text-main); }
 
 .mt-controles { display: flex; flex-wrap: wrap; gap: .7rem; align-items: stretch; }
 .mt-grupo { border: 1px solid var(--panel-border); border-radius: .6rem; padding: .5rem .7rem .6rem; background: #0e2031; display: grid; gap: .4rem; margin: 0; min-width: 12rem; flex: 1 1 12rem; }
-.mt-grupo legend { padding: 0 .3rem; color: var(--text-muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
-.mt-segmentado { display: flex; gap: .3rem; flex-wrap: wrap; }
-.mt-segmentado button { flex: 1; border: 1px solid #3d5872; background: #0b1824; color: #cfe4fa; border-radius: .45rem; padding: .4rem .55rem; cursor: pointer; font: inherit; font-size: .84rem; }
-.mt-segmentado button[aria-pressed="true"] { background: #194065; border-color: #84c7fc; font-weight: bold; }
-.mt-check { display: flex; gap: .45rem; align-items: center; font-size: .88rem; cursor: pointer; }
 .mt-rango { display: grid; gap: .25rem; font-size: .86rem; color: var(--text-muted); }
 .mt-rango strong { color: var(--text-main); }
 .mt-rango select { background: #0b1824; color: var(--text-main); border: 1px solid #456078; padding: .35rem; border-radius: .45rem; font: inherit; }
 .mt-rango input[type="range"] { accent-color: var(--active); }
-.mt-apagado { opacity: .45; }
 .mt-acciones { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
 
-.mt-escenario { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(15rem, 1fr); gap: .8rem; align-items: stretch; }
 .mt-svg { width: 100%; height: auto; background: radial-gradient(circle at 50% 40%, #12304b, #0a1622 75%); border: 1px solid var(--panel-border); border-radius: .7rem; }
-.mt-enlace { stroke: #3c5c7a; stroke-width: 4; }
-.mt-ruta-ok { stroke: var(--ok); stroke-width: 2.5; fill: none; color: var(--ok); stroke-dasharray: 8 6; animation: mt-flujo 1s linear infinite; }
-.mt-retorno { stroke: #8a4a4a; stroke-width: 2.5; fill: none; color: #8a4a4a; stroke-dasharray: 8 6; }
-.mt-retorno-activo { stroke: var(--error); color: var(--error); animation: mt-flujo .7s linear infinite; filter: drop-shadow(0 0 6px rgba(255, 107, 107, .7)); }
-.mt-etiqueta-error { fill: var(--error); font-size: 13px; }
-.mt-pie { fill: var(--text-muted); font-size: 13px; }
-@keyframes mt-flujo { to { stroke-dashoffset: -28; } }
-
-.mt-nodo circle, .mt-nodo rect { fill: #13283d; stroke: #5d84aa; stroke-width: 2; transition: stroke 200ms, fill 200ms; }
-.mt-nodo text { fill: #e4f0ff; font-size: 15px; font-weight: bold; }
-.mt-nodo-activo circle, .mt-nodo-activo rect { stroke: var(--active); fill: #173f63; filter: drop-shadow(0 0 10px rgba(57, 162, 255, .75)); }
-
-.mt-paquete { transition-property: transform; transition-timing-function: cubic-bezier(.5, 0, .3, 1); }
-.mt-paquete rect { fill: var(--warn); stroke: #ffe1a6; stroke-width: 2; }
-.mt-paquete text { fill: #2a1a00; font-weight: bold; font-size: 15px; }
-.mt-paquete-entregado rect { fill: var(--ok); stroke: #b6ffe0; }
-.mt-paquete-ttl_agotado rect, .mt-paquete-ciclo_detectado rect { fill: var(--error); stroke: #ffc4c4; }
-.mt-paquete-ttl_agotado { animation: mt-descarte 900ms ease-in forwards; }
-@keyframes mt-descarte { 60% { opacity: 1; } 100% { opacity: .25; } }
-
-.mt-panel-estado { display: grid; gap: .55rem; align-content: start; border: 1px solid var(--panel-border); border-radius: .7rem; padding: .7rem; background: #0e2031; }
-.mt-contadores { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
-.mt-contadores div { display: grid; text-align: center; background: #0a1826; border-radius: .45rem; padding: .35rem; }
-.mt-contadores span { font-size: .72rem; color: var(--text-muted); }
-.mt-contadores strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
 .mt-veredicto { padding: .45rem .6rem; border-radius: .45rem; font-size: .88rem; border-left: 3px solid var(--active); background: rgba(57, 162, 255, .1); }
 .mt-veredicto-entregado { border-color: var(--ok); background: rgba(54, 203, 145, .12); }
-.mt-veredicto-ttl_agotado { border-color: var(--warn); background: rgba(242, 187, 90, .12); }
-.mt-veredicto-ciclo_detectado { border-color: var(--error); background: rgba(255, 107, 107, .12); }
-.mt-nota { font-size: .82rem; color: var(--text-muted); }
-.mt-bitacora { list-style: none; padding: 0; font-size: .8rem; font-variant-numeric: tabular-nums; color: #b9cde4; display: grid; gap: .1rem; min-height: 8.5rem; }
-.mt-bitacora li:first-child { color: var(--text-main); font-weight: bold; animation: mt-aparecer 300ms ease-out; }
-@keyframes mt-aparecer { from { opacity: 0; transform: translateY(-4px); } }
 
 .mt-tabla { width: 100%; border-collapse: collapse; font-size: .85rem; }
 .mt-tabla-contenedor { max-width: 100%; overflow-x: auto; }
@@ -63,7 +25,6 @@
 .mt-tabla th, .mt-tabla td { padding: .35rem .5rem; border-bottom: 1px solid var(--panel-border); text-align: left; font-variant-numeric: tabular-nums; }
 .mt-tabla th { color: var(--text-muted); font-weight: normal; }
 .mt-tabla small { color: var(--text-muted); }
-.mt-fila-error td { color: var(--error); }
 .mt-escala-log { height: .35rem; background: #0a1826; border-radius: 1rem; margin-bottom: .2rem; overflow: hidden; }
 .mt-escala-log div { height: 100%; background: linear-gradient(90deg, var(--warn), var(--error)); }
 
@@ -71,7 +32,7 @@
 .mt-teoria article { border-left: 3px solid #5985ad; background: #102337; border-radius: .35rem; padding: .65rem .8rem; display: grid; gap: .45rem; align-content: start; }
 .mt-teoria h3 { font-size: .95rem; }
 .mt-teoria p { font-size: .85rem; line-height: 1.45; color: #c3d6ec; }
-.mt-teoria code, .mt-nota code { background: #0a1826; padding: 0 .25rem; border-radius: .25rem; }
+.mt-teoria code { background: #0a1826; padding: 0 .25rem; border-radius: .25rem; }
 
 .mt-carrera { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
 .mt-carril { display: grid; gap: .45rem; align-content: start; border: 1px solid var(--panel-border); border-radius: .7rem; padding: .7rem; background: #0e2031; transition: border-color 300ms, box-shadow 300ms; }
@@ -96,8 +57,8 @@
 .mt-cifras { font-size: .8rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 
 @media (max-width: 860px) {
-  .mt-escenario, .mt-carrera, .mt-teoria { grid-template-columns: minmax(0, 1fr); }
+  .mt-carrera, .mt-teoria { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mt-paquete, .mt-ruta-ok, .mt-retorno-activo, .mt-vertice-cerrado circle { animation: none; transition: none; }
+  .mt-vertice-cerrado circle { animation: none; transition: none; }
 }

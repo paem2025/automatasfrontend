@@ -7,7 +7,6 @@ AFD de red y protocolo. No envían tráfico de red real.
 | Acceso | Pregunta | Qué se utiliza | Qué devuelve |
 | --- | --- | --- | --- |
 | Verificar modelo | ¿A y B aceptan las mismas palabras? | El AFD completo de red obtenido de una simulación y una variante en memoria | Equivalencia o una palabra testigo |
-| Decidibilidad: bucle de ruteo | ¿Este modelo entrega, descarta o repite una configuración? | Un ejercicio separado PC1 → R1 → R2 → PC2, con rutas fijas | Llegada, TTL agotado o ciclo detectado por el observador |
 | Complejidad: Dijkstra vs fuerza bruta | ¿Cómo cambia el trabajo al buscar el camino mínimo con dos algoritmos? | Un grafo completo, ponderado y con pesos positivos | El mismo costo mínimo y contadores definidos para cada algoritmo |
 | ¿Qué pasa si crece la red? | ¿Cuántas pruebas requiere recorrer más destinos y servicios? | Cantidades de subredes, direcciones/PCs, servicios y un tiempo supuesto por prueba | Cantidad de pruebas y tiempo hipotético, no una medición |
 
@@ -30,38 +29,7 @@ física: es una modificación deliberada del reconocedor para demostrar que el
 procedimiento detecta un cambio de lenguaje. La variante renombrada demuestra
 el caso equivalente. Ver [reducibilidad.md](reducibilidad.md).
 
-## 2. Decidibilidad: una ejecución infinita no es un problema indecidible
-
-Supuestos del ejercicio: un paquete, rutas fijas, destino fijo, siguiente salto
-determinista, sin cambios de configuración ni pérdida aleatoria de paquetes.
-En ese modelo, sin TTL, el nodo actual basta para identificar la configuración
-relevante. Si se repite, se repetirá el mismo futuro.
-
-- Con ruta correcta, el paquete llega a PC2.
-- Con ruta circular y sin TTL, el encaminamiento idealizado puede continuar
-  indefinidamente. **El problema de determinarlo sigue siendo decidible**:
-  un observador registra configuraciones y detecta la repetición.
-- Con TTL, cada reenvío realizado por un router reduce el valor. Si no puede
-  reenviar sin agotarlo, descarta el paquete. Es una cota a la circulación, no
-  una prueba de que había un ciclo: un camino correcto demasiado largo también
-  puede agotar el TTL.
-- La salida de PC1 no consume un reenvío de router. En este ejercicio TTL=2
-  permite PC1 → R1 → R2, pero se descarta en R2 antes de reenviar. TTL=3 permite
-  alcanzar PC2 por la ruta correcta.
-
-El observador detiene el análisis al demostrar el ciclo; no entrega el paquete
-ni repara la ruta. Desactivar el observador no hace que el problema cambie de
-decidible a indecidible. Sin TTL se representa una hipótesis didáctica: IPv4 real
-incluye TTL e IPv6 incluye Hop Limit.
-
-Esto no demuestra ni refuta el problema de la parada para programas arbitrarios.
-Tampoco permite afirmar que toda ejecución con una cantidad finita de nodos
-termina: un grafo finito puede tener ciclos. Lo que permite decidir aquí es el
-conjunto finito de configuraciones relevantes y las reglas estáticas conocidas.
-
-Implementación: `src/utilidades/bucleRuteo.ts` y `src/componentes/BucleRuteo.tsx`.
-
-## 3. Complejidad: mismo problema, dos algoritmos
+## 2. Complejidad: mismo problema, dos algoritmos
 
 Entrada: un grafo completo no dirigido con n vértices, incluidos A y B, y costos
 no negativos en sus aristas (el generador visual utiliza costos positivos).
@@ -114,7 +82,7 @@ y su versión de optimización es NP-difícil; aquí no se implementa.
 
 Implementación: `src/utilidades/complejidadRutas.ts` y `src/componentes/ComplejidadRutas.tsx`.
 
-## 4. Escala de pruebas: otra entrada, otra cuenta
+## 3. Escala de pruebas: otra entrada, otra cuenta
 
 Con una fuente, S subredes, H destinos por subred y P servicios, se realizan
 S·H·P pruebas bajo el modelo de una prueba por destino y servicio. Con un costo
@@ -134,6 +102,5 @@ respondan, y no ejecuta las pruebas proyectadas.
 
 ## Referencias
 
-- [RFC 1812, §5.3.1: TTL y reenvío](https://www.rfc-editor.org/rfc/rfc1812.html#section-5.3.1).
 - [Dijkstra: algoritmo, prueba y complejidad](https://cp-algorithms.com/graph/dijkstra.html).
 - [Ogihara, CSC527: vaciedad y equivalencia de AFD](https://www.cs.miami.edu/home/ogihara/csc527/new04-1.pdf#page=6).

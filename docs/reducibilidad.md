@@ -61,9 +61,8 @@ El resultado «C acepta» significa que se encontró una diferencia entre modelo
 
 ## Relación con los otros módulos
 
-La verificación de equivalencia convive con tres ejercicios distintos, sin reemplazarlos ni modificar la simulación de red:
+La verificación de equivalencia convive con dos ejercicios distintos, sin reemplazarlos ni modificar la simulación de red:
 
-- **Decidibilidad: bucle de ruteo** estudia llegada, descarte y repetición de configuraciones en un modelo finito y estático. Un paquete que circula sin detenerse no convierte ese problema en indecidible.
 - **Complejidad: Dijkstra vs fuerza bruta** compara dos algoritmos para encontrar un camino de costo mínimo en un grafo ponderado. No compara los AFD ni mide el tiempo de viaje de un paquete.
 - **¿Qué pasa si crece la red?** proyecta el número de pruebas desde una PC hacia destinos y servicios, con tiempos hipotéticos por prueba. No ejecuta esas comunicaciones.
 

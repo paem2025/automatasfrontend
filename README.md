@@ -347,8 +347,8 @@ La explicación matemática, el alcance de las variantes y los archivos del cód
 
 ## Otros ejercicios de Teoría de la Computación
 
-Se conservan los accesos a **Decidibilidad: bucle de ruteo**, **Complejidad:
-Dijkstra vs fuerza bruta** y **¿Qué pasa si crece la red?**. Son ejercicios
+Se conservan los accesos a **Complejidad: Dijkstra vs fuerza bruta** y
+**¿Qué pasa si crece la red?**. Son ejercicios
 separados de la topología principal: no vuelven a ejecutar la simulación de red,
 no alteran sus autómatas y no envían paquetes reales.
 

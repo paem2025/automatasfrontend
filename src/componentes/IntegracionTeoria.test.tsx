@@ -178,7 +178,8 @@ describe("integración de teoría y simulación en el centro de control", () => 
 
   it("abre los ejemplos independientes antes de simular, de uno en uno y sin consultar la API", async () => {
     await montar();
-    for (const acceso of [/^Decidibilidad:/u, /^Complejidad:/u, /^¿Qué pasa si crece la red\?$/u]) {
+    expect(contenedor.textContent).not.toMatch(/decidibilidad|bucle de ruteo/iu);
+    for (const acceso of [/^Complejidad:/u, /^¿Qué pasa si crece la red\?$/u]) {
       await pulsar(acceso);
       expect(modales()).toHaveLength(1);
       expect(document.body.style.overflow).toBe("hidden");
@@ -190,7 +191,7 @@ describe("integración de teoría y simulación en el centro de control", () => 
     expect(simularPaquete).not.toHaveBeenCalled();
   });
 
-  it("compara y navega los tres módulos sin repetir la simulación ni dejar diálogos superpuestos", async () => {
+  it("compara modelos y abre complejidad sin repetir la simulación ni dejar diálogos superpuestos", async () => {
     await montar();
     await simularYCerrarReproduccion();
     await pulsar("Verificar modelo");
@@ -223,12 +224,6 @@ describe("integración de teoría y simulación en el centro de control", () => 
     expect(contenedor.querySelector(".vm-resultado")).toBeNull();
     await pulsar("Comparar", modales()[0]);
     expect(contenedor.querySelector(".vm-resultado h3")?.textContent).toBe("Modelos equivalentes");
-    await escape();
-    expect(modales()).toHaveLength(0);
-
-    await pulsar(/^Decidibilidad:/u);
-    expect(modales()).toHaveLength(1);
-    await pulsar("Un paso", modales()[0]);
     await escape();
     expect(modales()).toHaveLength(0);
 
@@ -270,7 +265,7 @@ describe("integración de teoría y simulación en el centro de control", () => 
     expect(modales()[0].textContent).toContain("API no disponible para esta prueba");
     await escape();
     expect(modales()).toHaveLength(0);
-    await pulsar(/^Decidibilidad:/u);
+    await pulsar(/^Complejidad:/u);
     expect(modales()).toHaveLength(1);
     await escape();
     expect(modales()).toHaveLength(0);
