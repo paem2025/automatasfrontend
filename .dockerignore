@@ -4,3 +4,26 @@ dist
 .git
 *.log
 npm-debug.log*
+
+# Los documentos de entrega no forman parte de la imagen de la aplicacion
+output
+tmp
+recursos_presentacion
+*.[pP][dD][fF]
+*.[dD][oO][cC]
+*.[dD][oO][cC][xX]
+*.[dD][oO][cC][mM]
+*.[oO][dD][tT]
+*.[rR][tT][fF]
+*.[pP][pP][tT]
+*.[pP][pP][tT][xX]
+*.[pP][pP][tT][mM]
+**/*.[pP][dD][fF]
+**/*.[dD][oO][cC]
+**/*.[dD][oO][cC][xX]
+**/*.[dD][oO][cC][mM]
+**/*.[oO][dD][tT]
+**/*.[rR][tT][fF]
+**/*.[pP][pP][tT]
+**/*.[pP][pP][tT][xX]
+**/*.[pP][pP][tT][mM]

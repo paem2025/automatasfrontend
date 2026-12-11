@@ -3,3 +3,18 @@ dist
 .env
 .DS_Store
 *.local
+*.log
+
+# Materiales de entrega y archivos de trabajo: mantener fuera del codigo
+output/
+tmp/
+recursos_presentacion/
+*.[pP][dD][fF]
+*.[dD][oO][cC]
+*.[dD][oO][cC][xX]
+*.[dD][oO][cC][mM]
+*.[oO][dD][tT]
+*.[rR][tT][fF]
+*.[pP][pP][tT]
+*.[pP][pP][tT][xX]
+*.[pP][pP][tT][mM]
