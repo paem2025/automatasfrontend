@@ -79,16 +79,11 @@ El resultado «C acepta» significa que se encontró una diferencia entre modelo
 
 Las pruebas de variantes comprueban que sólo cambia una transición y que se conservan F, el éxito normal, los prefijos incompletos y los otros errores de retorno. Las pruebas del motor cubren ε, ciclos, estados inalcanzables, alfabetos, entradas inválidas y contrastan pares pequeños con enumeración exhaustiva acotada. Las pruebas de interfaz ejecutan el motor real y verifican el recorrido, la invalidación de resultados y el cierre de diálogos. Los fixtures unitarios no reemplazan el contraste con una respuesta del backend real.
 
-## Relación con los otros módulos
+## Relación con el módulo de complejidad
 
-La verificación de equivalencia convive con dos ejercicios distintos, sin reemplazarlos ni modificar la simulación de red:
+La verificación de equivalencia convive con **Complejidad: Dijkstra vs fuerza bruta**, sin reemplazarlo ni modificar la simulación de red. Ese ejercicio compara dos algoritmos para encontrar un camino de costo mínimo en un grafo ponderado. No compara los AFD ni mide el tiempo de viaje de un paquete. La topología principal conserva su ruta fija; la búsqueda de rutas es un ejemplo aparte.
 
-- **Complejidad: Dijkstra vs fuerza bruta** compara dos algoritmos para encontrar un camino de costo mínimo en un grafo ponderado. No compara los AFD ni mide el tiempo de viaje de un paquete.
-- **¿Qué pasa si crece la red?** proyecta el número de pruebas desde una PC hacia destinos y servicios, con tiempos hipotéticos por prueba. No ejecuta esas comunicaciones.
-
-Para S subredes con H destinos por subred, N = S × H y el trabajo de una fuente es N intentos por servicio. O(SH) y O(N) describen lo mismo si el costo por intento es constante. Todas las PCs contra todas sería otro escenario, cuadrático en N. Enumerar un espacio de h bits requiere 2^h intentos: lineal en la cantidad de direcciones y exponencial en h. IPv6 /64 ofrece direcciones candidatas, no 2^64 PCs existentes.
-
-Estos costos no se suman ni se presentan como una única «complejidad del sistema»: corresponden a entradas, preguntas y unidades diferentes. El alcance y los supuestos de cada ejercicio están en [teoria-computacion.md](teoria-computacion.md).
+Son dos aportes distintos: aquí se transforma equivalencia en vaciedad; allí se compara el crecimiento del trabajo de dos algoritmos para un mismo problema. Comparar Dijkstra con fuerza bruta no es una reducción entre problemas. Sus costos tampoco se suman como una única «complejidad del sistema»: corresponden a entradas, preguntas y unidades diferentes. El alcance y los supuestos están en [teoria-computacion.md](teoria-computacion.md).
 
 ## Referencia
 

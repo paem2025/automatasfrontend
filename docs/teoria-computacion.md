@@ -1,6 +1,6 @@
 # Teoría de la Computación: preguntas, resultados y límites
 
-Los módulos son experimentos distintos. Conviven con la simulación original de
+Los dos módulos son experimentos distintos. Conviven con la simulación original de
 PC1 → Switch1 → Router1 → Switch2 → PC2, sin alterar su topología, su API ni sus
 AFD de red y protocolo. No envían tráfico de red real.
 
@@ -8,7 +8,6 @@ AFD de red y protocolo. No envían tráfico de red real.
 | --- | --- | --- | --- |
 | Verificar modelo | ¿A y B aceptan las mismas palabras? | El AFD completo de red obtenido de una simulación y una variante en memoria | Equivalencia o una palabra testigo |
 | Complejidad: Dijkstra vs fuerza bruta | ¿Cómo cambia el trabajo al buscar el camino mínimo con dos algoritmos? | Un grafo completo, ponderado y con pesos positivos | El mismo costo mínimo y contadores definidos para cada algoritmo |
-| ¿Qué pasa si crece la red? | ¿Cuántas pruebas requiere recorrer más destinos y servicios? | Cantidades de subredes, direcciones/PCs, servicios y un tiempo supuesto por prueba | Cantidad de pruebas y tiempo hipotético, no una medición |
 
 ## 1. Reducibilidad: comparar reconocedores
 
@@ -55,6 +54,15 @@ Entrada: un grafo completo no dirigido con n vértices, incluidos A y B, y costo
 enteros no negativos en sus aristas (el generador visual utiliza costos positivos).
 Problema: hallar un camino de costo mínimo de A a B,
 sin obligación de visitar los demás vértices. **No es el viajante de comercio**.
+
+La interpretación es una red hipotética con dos extremos que quieren
+comunicarse. A y B representan origen y destino; los n−2 vértices restantes
+representan nodos intermedios. Al aumentar n crecen las alternativas de ruta,
+no los destinos a visitar. Los costos de los enlaces son valores asignados,
+no tiempos medidos. Se distingue el **costo de la ruta elegida** (suma de sus
+enlaces) del **trabajo para encontrarla** (operaciones del algoritmo).
+La simulación principal tiene una ruta fija y no usa Dijkstra para entregar
+el paquete: este módulo estudia por separado la elección entre rutas.
 
 Al ser no negativos los costos, existe un camino óptimo simple (sin repetir
 vértices). Dijkstra y la enumeración exhaustiva de caminos simples deben hallar
@@ -119,31 +127,7 @@ y su versión de optimización es NP-difícil; aquí no se implementa.
 
 Implementación: `src/utilidades/complejidadRutas.ts` y `src/componentes/ComplejidadRutas.tsx`.
 
-## 3. Escala de pruebas: otra entrada, otra cuenta
-
-Con una fuente externa a las subredes de destino, S subredes, H destinos por
-subred y P servicios, se realizan
-S·H·P pruebas bajo el modelo de una prueba por destino y servicio. Con un costo
-constante C por prueba, el trabajo es C·S·H·P. No se está calculando el camino
-mínimo del grafo del ejercicio anterior. Una prueba de servicio no es un
-paquete ni un salto. Si PC1 fuera parte de los destinos contados y se excluyera
-la autoprueba, habría que descontarla; ése no es el escenario mostrado.
-
-Enumerar N direcciones es lineal en N; si N=2^h, la cantidad de candidatos crece
-exponencialmente en h, los bits libres de cada dirección. h no es por sí solo
-la longitud total de la entrada codificada, y 2^h tampoco es el costo de
-calcular este número con BigInt: es la cantidad de candidatos que habría que
-recorrer si se ejecutaran las pruebas. Una /64 contiene 2^64 direcciones candidatas, no
-necesariamente esa cantidad de equipos. Los destinos conocidos se cuentan
-por separado del espacio completo. En IPv4 se distinguen red, broadcast y
-la dirección reservada para el router; una /24 con un gateway deja 253 PCs.
-
-Las conclusiones «finito», «decidible» y «viable en tiempo humano» no son
-sinónimos. El número de intentos puede ser finito pero impracticable bajo las
-tasas supuestas. La proyección no prueba que existan todas esas PCs ni que
-respondan, y no ejecuta las pruebas proyectadas.
-
-## 4. Qué mostrar y qué sostener en la defensa
+## 3. Qué mostrar y qué sostener en la defensa
 
 1. **Punto de partida:** ejecutar el caso correcto y el de error de red. Los
    validadores producen eventos, y los AFD reconocen las palabras de eventos.
@@ -157,14 +141,11 @@ respondan, y no ejecuta las pruebas proyectadas.
    para ambos algoritmos y comprobar el mismo costo mínimo. Explicar n rondas
    de dos barridos de n frente a elegir y ordenar todos los intermedios posibles.
    Aumentar n cambia la cantidad de trabajo, no transforma Dijkstra en factorial.
-5. **Costo de una tarea masiva:** en la proyección, una fuente comprueba destinos
-   y servicios. Duplicar destinos o servicios duplica las pruebas; enumerar una
-   /64 es otra tarea que consultar una lista de equipos conocidos.
 
-Los tres módulos comparten el contexto educativo de redes, pero no son una sola
-medición ni tres fases de una misma simulación. Reducibilidad verifica lenguajes,
-Dijkstra/fuerza bruta comparan estrategias de búsqueda y la proyección cuenta
-pruebas hipotéticas. Estos módulos no demuestran que una red real sea correcta.
+Los dos módulos comparten el contexto educativo de redes, pero no son una sola
+medición ni dos fases de una misma simulación. Reducibilidad verifica lenguajes;
+Dijkstra/fuerza bruta comparan estrategias de búsqueda. Estos módulos no
+demuestran que una red real sea correcta.
 Tampoco debe atribuirse al backend la búsqueda de Dijkstra: esa búsqueda
 pertenece al ejemplo aparte.
 

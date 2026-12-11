@@ -32,7 +32,6 @@ import ModalEmergente from "./ModalEmergente";
 import FormularioConfigRouter from "./FormularioConfigRouter";
 import ResultadoSimulacion from "./ResultadoSimulacion";
 import ReproduccionTransiciones from "./ReproduccionTransiciones";
-import ProyeccionEscala from "./ProyeccionEscala";
 import VerificacionModelo from "./VerificacionModelo";
 import ComplejidadRutas from "./ComplejidadRutas";
 
@@ -45,7 +44,6 @@ type VistaModal =
   | "result"
   | "networkAutomata"
   | "protocolAutomata"
-  | "proyeccionEscala"
   | "verificacionModelo"
   | "complejidadRutas"
   | "scenarioComparison"
@@ -401,9 +399,6 @@ export default function PaginaSimulador() {
           >
             Verificar modelo
           </button>
-          <button className="hub-button" type="button" aria-haspopup="dialog" disabled={isLoading} onClick={() => setActiveModal("proyeccionEscala")}>
-            ¿Qué pasa si crece la red?
-          </button>
           <button className="hub-button hub-teoria" type="button" aria-haspopup="dialog" onClick={() => setActiveModal("complejidadRutas")}>
             Complejidad: Dijkstra vs fuerza bruta
           </button>
@@ -611,16 +606,6 @@ export default function PaginaSimulador() {
         onClose={() => setActiveModal(null)}
       >
         {selectedNetworkAutomata && <VerificacionModelo automata={selectedNetworkAutomata} />}
-      </ModalEmergente>
-
-      <ModalEmergente
-        open={activeModal === "proyeccionEscala"}
-        title="¿Qué pasa si crece la red?"
-        subtitle="Proyección matemática desde PC1: no cambia la topología ni se envían paquetes."
-        size="lg"
-        onClose={() => setActiveModal(null)}
-      >
-        <ProyeccionEscala />
       </ModalEmergente>
 
       <ModalEmergente

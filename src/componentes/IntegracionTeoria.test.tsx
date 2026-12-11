@@ -176,17 +176,18 @@ describe("integración de teoría y simulación en el centro de control", () => 
     expect(boton("Ver resultado").disabled).toBe(false);
   });
 
-  it("abre los ejemplos independientes antes de simular, de uno en uno y sin consultar la API", async () => {
+  it("conserva complejidad sin simulación previa y retira el acceso a la proyección de escala", async () => {
     await montar();
-    expect(contenedor.textContent).not.toMatch(/decidibilidad|bucle de ruteo/iu);
-    for (const acceso of [/^Complejidad:/u, /^¿Qué pasa si crece la red\?$/u]) {
-      await pulsar(acceso);
-      expect(modales()).toHaveLength(1);
-      expect(document.body.style.overflow).toBe("hidden");
-      await pulsar("Cerrar", modales()[0]);
-      expect(modales()).toHaveLength(0);
-      expect(document.body.style.overflow).toBe("");
-    }
+    expect(contenedor.textContent).not.toMatch(/decidibilidad|bucle de ruteo|¿Qué pasa si crece la red\?/iu);
+    expect(boton("Complejidad: Dijkstra vs fuerza bruta").disabled).toBe(false);
+    await pulsar("Complejidad: Dijkstra vs fuerza bruta");
+    expect(modales()).toHaveLength(1);
+    expect(modales()[0].textContent).toContain("Dijkstra");
+    expect(modales()[0].textContent).toContain("Fuerza bruta");
+    expect(document.body.style.overflow).toBe("hidden");
+    await pulsar("Cerrar", modales()[0]);
+    expect(modales()).toHaveLength(0);
+    expect(document.body.style.overflow).toBe("");
     expect(boton("Verificar modelo").disabled).toBe(true);
     expect(simularPaquete).not.toHaveBeenCalled();
   });
@@ -194,6 +195,7 @@ describe("integración de teoría y simulación en el centro de control", () => 
   it("compara modelos y abre complejidad sin repetir la simulación ni dejar diálogos superpuestos", async () => {
     await montar();
     await simularYCerrarReproduccion();
+    expect(contenedor.textContent).not.toContain("¿Qué pasa si crece la red?");
     await pulsar("Verificar modelo");
     expect(modales()).toHaveLength(1);
     expect(contenedor.querySelector(".vm-resultado")).toBeNull();

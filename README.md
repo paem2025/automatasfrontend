@@ -143,28 +143,6 @@ src/
    - vista formal
    - transiciones hacia rechazo
 
-## ¿Qué pasa si crece la red?
-
-Desde el centro de control se abre una proyección matemática independiente de la simulación.
-PC1 es el único origen y no se incluye entre las PCs de las subredes de destino:
-una prueba representa un par (destino, servicio), no un paquete ni un salto.
-Comprobar **todos** los pares exige D × S pruebas; con un número fijo de servicios el costo es lineal en D.
-El recorrido inicial permite seleccionar 1, 50 y 100 subredes IPv4: primero /24, luego /16.
-Suponiendo ocupación completa y reservando red, broadcast y un gateway por subred, se obtienen
-253 o 65.533 PCs por subred, respectivamente. Con HTTPS, 50 subredes requieren 12.650 o
-3.276.650 pruebas; al agregar DNS, ambos totales se duplican. Las barras muestran pruebas,
-no tiempo. Para cada prefijo, el eje va de cero al costo de 100 subredes con tres servicios;
-por eso duplicar los servicios duplica el largo de las barras. El eje cambia al elegir otro
-prefijo: para comparar /24 y /16 se muestran ambos totales bajo la misma hipótesis de ocupación.
-Si la lista de PCs no cambia, cambiar la máscara no agrega pruebas.
-«Simular paquete» evalúa una comunicación de PC1 a PC2. La proyección cuenta el costo
-de revisar todos los pares de destinos y servicios, sin ejecutar esas simulaciones.
-
-Una lista conocida de 255 PCs exige el mismo número de pruebas en IPv4 e IPv6. Recorrer
-todas las direcciones de una IPv6 /64 es una tarea distinta: hay 2⁶⁴ candidatas, no necesariamente
-equipos instalados. Los conteos usan enteros exactos y no se enumeran direcciones ni se envían solicitudes.
-El tiempo mostrado supone pruebas secuenciales de 100 ms; no es una medición de la red.
-
 ## Conexion con backend
 
 El archivo `src/servicios/apiSimulacion.ts` centraliza la comunicacion HTTP.
@@ -349,12 +327,15 @@ si encuentra una diferencia, devuelve una palabra testigo con ambos recorridos.
 La explicación matemática, el alcance de las variantes y los archivos del código están en
 [docs/reducibilidad.md](docs/reducibilidad.md).
 
-## Otros ejercicios de Teoría de la Computación
+## Complejidad: Dijkstra vs fuerza bruta
 
-Se conservan los accesos a **Complejidad: Dijkstra vs fuerza bruta** y
-**¿Qué pasa si crece la red?**. Son ejercicios
-separados de la topología principal: no vuelven a ejecutar la simulación de red,
-no alteran sus autómatas y no envían paquetes reales.
+Este módulo plantea una red hipotética con varias rutas entre un origen A y un
+destino B. Compara el trabajo de dos algoritmos para hallar un camino de costo
+mínimo. Al aumentar los vértices, crecen los nodos intermedios y los caminos
+posibles, no la cantidad de destinos que se quiere visitar.
+Es un ejercicio separado de la topología principal: no vuelve a ejecutar la
+simulación de red, no altera sus autómatas y no envía paquetes reales.
+Dijkstra no forma parte del envío sobre la ruta fija PC1 → PC2 del simulador.
 
 Los supuestos, las cuentas y las conclusiones que sí se pueden defender están
 documentados en [docs/teoria-computacion.md](docs/teoria-computacion.md).
