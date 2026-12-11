@@ -53,36 +53,54 @@ describe("crearVarianteRed", () => {
     expect(compararAutomatas(a, b).equivalentes).toBe(true);
   });
 
-  it("agrega únicamente q8 a F y encuentra el prefijo de nueve símbolos como testigo mínimo", () => {
+  it("cambia sólo la transición de retorno incorrecto y descubre su palabra completa como testigo mínimo", () => {
     const a = modeloRed();
-    const b = crearVarianteRed(a, "aceptacionPrematura");
-    expect(b.finalStates).toEqual(["qFinal", "q8"]);
-    expect(b.transitions).toEqual(a.transitions);
+    const b = crearVarianteRed(a, "retornoIncorrecto");
+    const simbolo = "GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER";
+    expect(b.finalStates).toEqual(a.finalStates);
+    expect(b.alphabet).toEqual(a.alphabet);
     expect(b.states).toEqual(a.states);
+    expect(b.initialState).toBe(a.initialState);
+    expect(b.sinkState).toBe(a.sinkState);
+    expect(b.transitions).toEqual(a.transitions.map((t) =>
+      t.from === "q8" && t.symbol === simbolo ? { ...t, to: "qFinal" } : t
+    ));
+    expect(b.transitions.filter((t, indice) => t.to !== a.transitions[indice].to)).toHaveLength(1);
     const resultado = compararAutomatas(a, b);
-    expect(resultado.palabraTestigo).toEqual(palabraCompleta.slice(0, -1));
-    expect(resultado.final).toEqual({ estadoA: "q8", estadoB: "q8" });
+    expect(resultado.palabraTestigo).toEqual([...palabraCompleta.slice(0, -1), simbolo]);
+    expect(resultado.final).toEqual({ estadoA: "qError", estadoB: "qFinal" });
     expect(resultado.aceptaA).toBe(false);
     expect(resultado.aceptaB).toBe(true);
-    expect(resultado.pasos).toHaveLength(9);
+    expect(resultado.pasos).toHaveLength(10);
+    expect(acepta(a, resultado.palabraTestigo!)).toBe(false);
+    expect(acepta(b, resultado.palabraTestigo!)).toBe(true);
     expect(a.states).toHaveLength(12);
     expect(a.alphabet).toHaveLength(25);
   });
 
-  it("conserva los resultados de las palabras completas aunque cambia el prefijo incompleto", () => {
+  it("conserva éxito, prefijos y otros errores; sólo acepta indebidamente el gateway de retorno incorrecto", () => {
     const a = modeloRed();
-    const b = crearVarianteRed(a, "aceptacionPrematura");
+    const b = crearVarianteRed(a, "retornoIncorrecto");
     const retornoInvalido = [...palabraCompleta.slice(0, -1), "GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER"];
     expect(acepta(a, palabraCompleta)).toBe(true);
     expect(acepta(b, palabraCompleta)).toBe(true);
     expect(acepta(a, retornoInvalido)).toBe(false);
-    expect(acepta(b, retornoInvalido)).toBe(false);
-    expect(acepta(a, palabraCompleta.slice(0, -1))).toBe(false);
-    expect(acepta(b, palabraCompleta.slice(0, -1))).toBe(true);
+    expect(acepta(b, retornoInvalido)).toBe(true);
+    for (let longitud = 0; longitud < palabraCompleta.length; longitud += 1) {
+      expect(acepta(a, palabraCompleta.slice(0, longitud))).toBe(false);
+      expect(acepta(b, palabraCompleta.slice(0, longitud))).toBe(false);
+    }
+    for (const simbolo of ["GATEWAY_DESTINO_FORMATO_INVALIDO", "GATEWAY_DESTINO_FUERA_DE_RED"]) {
+      const palabra = [...palabraCompleta.slice(0, -1), simbolo];
+      expect(acepta(a, palabra)).toBe(false);
+      expect(acepta(b, palabra)).toBe(false);
+    }
+    expect(acepta(b, [...retornoInvalido, "RETORNO_OK"])).toBe(false);
+    expect(acepta(b, ["GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER"])).toBe(false);
   });
 
   it("crea copias independientes de los arreglos y transiciones", () => {
-    for (const tipo of ["renombrado", "aceptacionPrematura"] as const) {
+    for (const tipo of ["renombrado", "retornoIncorrecto"] as const) {
       const a = modeloRed();
       const original = structuredClone(a);
       const b = crearVarianteRed(a, tipo);
@@ -94,14 +112,26 @@ describe("crearVarianteRed", () => {
     }
   });
 
-  it("no presume q8 si el modelo recibido no lo tiene", () => {
+  it("no presume la estructura de retorno si el modelo recibido no la tiene", () => {
     const a = crearVarianteRed(modeloRed(), "renombrado");
-    expect(() => crearVarianteRed(a, "aceptacionPrematura")).toThrow(/q8 exista/);
+    expect(() => crearVarianteRed(a, "retornoIncorrecto")).toThrow(/La variante requiere/);
   });
 
-  it("no presenta como cambio agregar q8 si ya era de aceptación", () => {
-    const a = crearVarianteRed(modeloRed(), "aceptacionPrematura");
-    expect(() => crearVarianteRed(a, "aceptacionPrematura")).toThrow(/no pertenezca a F/);
+  it("no presenta como regresión una transición que ya acepta el retorno incorrecto", () => {
+    const a = crearVarianteRed(modeloRed(), "retornoIncorrecto");
+    expect(() => crearVarianteRed(a, "retornoIncorrecto")).toThrow(/La variante requiere/);
+  });
+
+  it.each([
+    ["qError aceptante", (a: DefinicionAutomata) => { a.finalStates.push("qError"); }],
+    ["qFinal no aceptante", (a: DefinicionAutomata) => { a.finalStates = []; }],
+    ["símbolo ausente", (a: DefinicionAutomata) => { a.alphabet = a.alphabet.filter((s) => s !== "GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER"); }],
+    ["transición ausente", (a: DefinicionAutomata) => { a.transitions = a.transitions.filter((t) => t.from !== "q8" || t.symbol !== "GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER"); }],
+    ["transición duplicada", (a: DefinicionAutomata) => { a.transitions.push({ from: "q8", symbol: "GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER", to: "qError" }); }]
+  ] as const)("rechaza supuestos incompatibles con el ejemplo: %s", (_nombre, modificar) => {
+    const a = modeloRed();
+    modificar(a);
+    expect(() => crearVarianteRed(a, "retornoIncorrecto")).toThrow(/La variante requiere/);
   });
 
   it("rechaza referencias de estados inexistentes al renombrar", () => {

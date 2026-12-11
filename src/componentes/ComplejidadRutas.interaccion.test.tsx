@@ -58,6 +58,59 @@ afterEach(() => {
 });
 
 describe("ComplejidadRutas en StrictMode", () => {
+  it("revela las rondas y sus mejoras reales sin adelantar la ruta óptima", () => {
+    expect(contenedor.querySelector('[data-testid="ronda-dijkstra"]')?.textContent).toContain("A empieza con distancia 0");
+    expect(contenedor.querySelectorAll(".mt-tabla-rondas tbody tr")).toHaveLength(0);
+    const detalle = contenedor.querySelector<HTMLDetailsElement>(".mt-detalle-rondas")!;
+    expect(detalle.open).toBe(false);
+    act(() => detalle.querySelector("summary")!.click());
+    expect(detalle.open).toBe(true);
+    pulsar("Iniciar comparación");
+    cuadros(1);
+    expect(contenedor.querySelector('[data-testid="ronda-dijkstra"]')?.textContent).toBe("Ronda 1/7: fija A con distancia 0; 6 mejoras de distancia.");
+    expect(contenedor.querySelectorAll(".mt-tabla-rondas tbody tr")).toHaveLength(1);
+    expect(contenedor.querySelectorAll(".mt-tabla-rondas li")).toHaveLength(6);
+    expect(contenedor.querySelector(".mt-tabla-rondas")?.textContent).toContain("∞ →");
+    const grafoDijkstra = contenedor.querySelector(".mt-carril svg")!;
+    expect(grafoDijkstra.querySelectorAll(".mt-arista-relajada")).toHaveLength(6);
+    expect(grafoDijkstra.querySelectorAll(".mt-arista-mejor")).toHaveLength(0);
+    cuadros(6);
+    expect(contenedor.querySelectorAll(".mt-tabla-rondas tbody tr")).toHaveLength(7);
+    expect(contenedor.querySelector('[data-testid="ronda-dijkstra"]')?.textContent).toBe("Ronda 7/7: fija B con distancia 16; 0 mejoras de distancia.");
+    expect(grafoDijkstra.querySelectorAll(".mt-arista-relajada")).toHaveLength(0);
+    expect(grafoDijkstra.querySelectorAll(".mt-arista-mejor").length).toBeGreaterThan(0);
+    pulsar("Reiniciar");
+    expect(contenedor.querySelectorAll(".mt-tabla-rondas tbody tr")).toHaveLength(0);
+    expect(grafoDijkstra.querySelectorAll(".mt-arista-mejor")).toHaveLength(0);
+  });
+
+  it.each(["sin iniciar", "corriendo", "pausada"])("muestra el resultado precalculado de n=9 con la reproducción %s", estado => {
+    cambiarCantidad("9");
+    expect(contenedor.querySelector('[data-testid="tiempo-reproduccion"]')?.textContent).toContain("14 min 13 s");
+    expect(contenedor.querySelector('[data-testid="tiempo-reproduccion"]')?.textContent).toContain("no acelera ni mide el cálculo de CPU");
+    if (estado !== "sin iniciar") {
+      pulsar("Iniciar comparación");
+      cuadros(2);
+      expect(progreso("fuerza bruta")).toBe(36);
+      if (estado === "pausada") pulsar("Pausar");
+    }
+    pulsar("Mostrar resultado");
+    expect(progreso("Dijkstra")).toBe(162);
+    expect(progreso("fuerza bruta")).toBe(95901);
+    expect(contenedor.textContent).toContain("13.700 / 13.700");
+    expect(contenedor.textContent).toContain("Terminó: mismo costo 24");
+    expect(contenedor.querySelectorAll(".mt-tabla-rondas tbody tr")).toHaveLength(9);
+    expect(contenedor.querySelector('[data-testid="tiempo-reproduccion"]')?.textContent).toContain("aproximadamente 0 s");
+    expect(boton("Mostrar resultado").disabled).toBe(true);
+    expect(boton("Finalizado").disabled).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+    cuadros(100);
+    expect(progreso("fuerza bruta")).toBe(95901);
+    pulsar("Reiniciar");
+    expect(progreso("fuerza bruta")).toBe(0);
+    expect(boton("Mostrar resultado").disabled).toBe(false);
+  });
+
   it("termina con 326 caminos y 1631 sumas al 100%, sin perder resultados por dobles actualizadores", () => {
     expect(progreso("Dijkstra")).toBe(0);
     expect(progreso("fuerza bruta")).toBe(0);

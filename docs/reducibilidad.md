@@ -11,11 +11,25 @@ Las variantes son ejercicios de verificación del reconocedor, no configuracione
 ## Dos ejemplos para exponer
 
 1. **Renombrar los estados.** Se cambian de manera consistente los nombres en Q, el inicial, F, el estado de rechazo y todas las transiciones. El lenguaje debe conservarse. La comparación completa comprueba la equivalencia.
-2. **Aceptar antes de comprobar el retorno.** Se añade q8 a F y se conservan las transiciones. La palabra formada por los primeros nueve símbolos del caso correcto termina en q8. A la rechaza y B la acepta. Falta RETORNO_OK.
+2. **Aceptar un gateway de retorno incorrecto.** Se introduce una regresión deliberada en B: una única transición que iba a qError pasa a qFinal. Q, Σ, el inicial y F se conservan. No se atribuye este defecto al modelo actual A.
 
-La segunda variante puede coincidir con A en las palabras completas de los tres casos precargados: la correcta y la del caso con puerto TCP cerrado terminan en qFinal para la red; la del gateway de destino incorrecto termina en qError. Visitar q8 durante una lectura no detiene un AFD. La aceptación se decide una vez consumida toda la palabra.
+    A: δ(q8, GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER) = qError
+    B: δ(q8, GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER) = qFinal
+    F_A = F_B = {qFinal}
 
-El testigo de nueve símbolos es una entrada formal truncada. No se afirma que sea una configuración que el backend genere actualmente, ni un fallo nuevo observado en la red. El dominio de la comparación es todo Σ*, incluidos registros incompletos o en orden incorrecto.
+La segunda variante todavía acepta el caso correcto y la palabra de red del caso con puerto TCP cerrado. Pero acepta indebidamente la palabra completa del caso precargado «Caso con error», que el modelo A rechaza. Es útil como prueba de regresión: una modificación aparentemente local cambia el lenguaje reconocido, aunque algunos ejemplos conocidos sigan funcionando. La aceptación se decide una vez consumida toda la palabra, no al visitar un estado intermedio.
+
+### Relación comprobable con la simulación
+
+El escenario `escenarioDemostracionErrorRed` de `src/datos/configuracionPredeterminada.ts` tiene PC1 `192.168.1.10`, gateway `192.168.1.1`; PC2 `10.0.0.20`, gateway incorrecto `10.0.0.254`; Router1 eth0 `192.168.1.1` y eth1 `10.0.0.1`, todos con máscara `255.255.255.0`. Al simular TCP/443 disponible, el backend produce:
+
+    IP_ORIGEN_OK · IP_DESTINO_OK · MASCARA_OK · DISTINTA_RED · GATEWAY_OK ·
+    ARP_SOLICITUD · ARP_RESPUESTA · RUTA_OK · DESTINO_ALCANZADO ·
+    GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER
+
+La búsqueda sobre las definiciones reales descubre esa misma palabra de diez símbolos como testigo mínimo: A termina en qError y B en qFinal. No se entrega esta palabra al algoritmo ni se codifica la respuesta. La configuración es un ejemplo reproducible elegido aparte: el verificador no infiere IP, máscara o gateway a partir del testigo, ni presupone que éste sea la traza de la última simulación. El modelo de referencia es el mismo para las distintas configuraciones.
+
+El dominio formal de la comparación sigue siendo todo Σ*, incluidos registros incompletos o en orden incorrecto; no se restringe a los tres escenarios precargados. Que aquí el testigo tenga un escenario concreto no convierte la equivalencia de AFD en una verificación de todas las reglas previas de red.
 
 ## La reducción
 
@@ -36,7 +50,9 @@ Así, C acepta precisamente las palabras que los modelos clasifican de manera di
     L(C) = (L(A) ∖ L(B)) ∪ (L(B) ∖ L(A))
     L(A) = L(B) ⇔ L(C) = ∅
 
-La transformación es computable y finita: se forman pares de estados y se consultan las funciones de transición. La implementación explora el producto sobre la marcha; no necesita materializar todos los pares no alcanzables. Encontrar una diferencia permite detener la búsqueda sin afirmar que se construyó el producto completo.
+La reducción formal es la función computable f(⟨A,B⟩) = ⟨C⟩: a partir de las definiciones finitas de A y B se puede producir la definición finita del producto C. No se usa la respuesta al problema original para construirlo.
+
+La implementación práctica combina dos operaciones: construye implícitamente las transiciones del producto al necesitarlas y comprueba la vaciedad buscando aceptación alcanzable. No exporta un AFD C completo como resultado separado. Encontrar una diferencia permite detener la búsqueda; por eso ni todos los pares posibles ni todos los alcanzables tienen que haberse explorado cuando hay un testigo. Esto implementa el método basado en la reducción, sin afirmar que se materializó todo C.
 
 ## Por qué el procedimiento responde correctamente
 
@@ -50,14 +66,18 @@ Una búsqueda en anchura encuentra un testigo de longitud mínima. Un arreglo va
 
 El algoritmo presupone definiciones deterministas, completas y válidas, con el mismo alfabeto. Una definición incompleta o inválida produce un error de entrada; nunca se interpreta como equivalencia o no equivalencia. Tampoco se cambia silenciosamente un alfabeto para hacer comparables modelos de eventos distintos.
 
+Con n_A y n_B estados y k símbolos, hay como máximo n_A × n_B pares. Tras indexar y validar las definiciones, la búsqueda cuesta O(k × n_A × n_B) en el peor caso y almacena O(n_A × n_B) nodos. El modelo de red actual tiene 12 estados y 25 símbolos: el producto tiene como máximo 144 pares, aunque estos ejemplos alcanzan muchos menos.
+
 ## Del algoritmo a la pantalla
 
 - `src/utilidades/compararAutomatas.ts`: validación, índices de transición, búsqueda de pares y reconstrucción del testigo.
-- `src/utilidades/variantesRed.ts`: creación de copias sin modificar la definición original.
+- `src/utilidades/variantesRed.ts`: creación de copias sin modificar la definición original. La variante de retorno exige que exista la transición de rechazo esperada, qError no sea aceptante y qFinal sí lo sea; si no se cumplen esos supuestos, informa un error en lugar de fingir el ejemplo.
 - `src/componentes/VerificacionModelo.tsx`: selección, ejecución explícita y explicación de resultados. Cambiar la variante invalida la comparación anterior.
 - `src/componentes/PaginaSimulador.tsx`: acceso disponible después de una simulación que contenga el AFD de red.
 
 El resultado «C acepta» significa que se encontró una diferencia entre modelos, no que un paquete fue entregado. La equivalencia se refiere a los lenguajes de los AFD, no a que toda la aplicación o las reglas previas de red sean correctas. Si dos modelos comparten un mismo error, pueden ser equivalentes.
+
+Las pruebas de variantes comprueban que sólo cambia una transición y que se conservan F, el éxito normal, los prefijos incompletos y los otros errores de retorno. Las pruebas del motor cubren ε, ciclos, estados inalcanzables, alfabetos, entradas inválidas y contrastan pares pequeños con enumeración exhaustiva acotada. Las pruebas de interfaz ejecutan el motor real y verifican el recorrido, la invalidación de resultados y el cierre de diálogos. Los fixtures unitarios no reemplazan el contraste con una respuesta del backend real.
 
 ## Relación con los otros módulos
 

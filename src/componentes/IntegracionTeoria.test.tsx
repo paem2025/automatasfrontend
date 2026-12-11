@@ -10,7 +10,7 @@ vi.mock("../servicios/apiSimulacion", () => ({ simularPaquete: vi.fn() }));
 
 // Modelo reducido pero completo: llegar no basta; la aceptación exige retorno.
 const estados = ["q0", "q8", "qFinal", "qError"];
-const simbolos = ["DESTINO_ALCANZADO", "RETORNO_OK"];
+const simbolos = ["DESTINO_ALCANZADO", "RETORNO_OK", "GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER"];
 const automata: DefinicionAutomata = {
   id: "network-af-revised",
   name: "AFD de red de integración",
@@ -204,6 +204,8 @@ describe("integración de teoría y simulación en el centro de control", () => 
     abrirDetalle.focus();
     await pulsar("Ver diferencia paso a paso");
     expect(modales()).toHaveLength(2);
+    await pulsar("Siguiente", modales()[1]);
+    expect(contenedor.querySelector(".vm-recorrido .vm-acepta")).toBeNull();
     await pulsar("Siguiente", modales()[1]);
     expect(contenedor.querySelector(".vm-recorrido .vm-acepta")?.textContent).toBe("ACEPTAR");
     expect(contenedor.querySelector(".vm-recorrido .vm-rechaza")?.textContent).toBe("RECHAZAR");

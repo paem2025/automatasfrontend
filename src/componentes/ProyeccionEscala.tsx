@@ -64,7 +64,7 @@ export default function ProyeccionEscala() {
   return (
     <section className="proyeccion-escala" aria-label="Costo de verificar destinos y servicios">
       <div className="pe-intro">
-        <p><b>¿Cuántas pruebas necesitaría PC1 para comprobar todos los destinos?</b> Una por cada servicio en cada destino. Si solo queremos saber si todos cumplen, un primer fallo permite parar antes.</p>
+        <p><b>¿Cuántas pruebas necesitaría PC1 para comprobar todos los destinos?</b> Una por cada servicio en cada destino. Contamos verificaciones de servicios, no paquetes ni saltos. Si solo queremos saber si todos cumplen, un primer fallo permite parar antes.</p>
       </div>
       <div className="pe-controles">
         <label>Escenario

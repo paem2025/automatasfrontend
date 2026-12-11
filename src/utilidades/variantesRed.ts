@@ -1,6 +1,6 @@
 import type { DefinicionAutomata } from "../tipos/simulacion";
 
-export type TipoVarianteRed = "renombrado" | "aceptacionPrematura";
+export type TipoVarianteRed = "renombrado" | "retornoIncorrecto";
 
 /** Crea una variante didáctica independiente sin alterar el modelo recibido. */
 export function crearVarianteRed(automata: DefinicionAutomata, tipo: TipoVarianteRed): DefinicionAutomata {
@@ -12,15 +12,20 @@ export function crearVarianteRed(automata: DefinicionAutomata, tipo: TipoVariant
     transitions: automata.transitions.map((transicion) => ({ ...transicion }))
   };
 
-  if (tipo === "aceptacionPrematura") {
-    if (!automata.states.includes("q8") || automata.finalStates.includes("q8")) {
-      throw new Error("La variante de aceptación prematura requiere que q8 exista y no pertenezca a F en el modelo de referencia.");
+  if (tipo === "retornoIncorrecto") {
+    const simbolo = "GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER";
+    const originales = copia.transitions.filter((transicion) => transicion.from === "q8" && transicion.symbol === simbolo);
+    if (!["q8", "qError", "qFinal"].every((estado) => automata.states.includes(estado)) ||
+        !automata.alphabet.includes(simbolo) || originales.length !== 1 || originales[0].to !== "qError" ||
+        automata.finalStates.includes("qError") || !automata.finalStates.includes("qFinal")) {
+      throw new Error("La variante requiere δ(q8, GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER) = qError, con qError fuera de F y qFinal en F.");
     }
+    // Regresión deliberada: se modifica sólo esta transición, no la aceptación.
+    originales[0].to = "qFinal";
     return {
       ...copia,
-      id: `${automata.id}-aceptacion-prematura`,
-      name: "Variante: aceptación antes de comprobar el retorno",
-      finalStates: [...automata.finalStates, "q8"]
+      id: `${automata.id}-retorno-incorrecto`,
+      name: "Variante: aceptar un gateway de retorno incorrecto"
     };
   }
 

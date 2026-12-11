@@ -18,7 +18,7 @@ export default function VerificacionModelo({ automata }: { automata: DefinicionA
 
 function ContenidoVerificacion({ automata }: { automata: DefinicionAutomata }) {
   const selectorId = useId();
-  const [tipo, elegirTipo] = useState<TipoVarianteRed>("aceptacionPrematura");
+  const [tipo, elegirTipo] = useState<TipoVarianteRed>("retornoIncorrecto");
   const [resultado, guardarResultado] = useState<ResultadoComparacion | null>(null);
   const [error, guardarError] = useState<string | null>(null);
   const [detalle, elegirDetalle] = useState<Detalle>(null);
@@ -57,11 +57,12 @@ function ContenidoVerificacion({ automata }: { automata: DefinicionAutomata }) {
       <div className="vm-introduccion">
         <h3>¿Una modificación cambia las palabras que acepta el AFD?</h3>
         <p>A es el modelo de red actual. B es una variante de prueba. La comparación usa sus definiciones completas, no sólo el recorrido de la simulación.</p>
+        <p>La variante introduce un cambio deliberado para comprobar si el verificador lo detecta; no describe un defecto del modelo actual.</p>
       </div>
       <div className="vm-controles">
         <label htmlFor={selectorId}>Variante B
           <select id={selectorId} value={tipo} onChange={evento => cambiarVariante(evento.target.value as TipoVarianteRed)}>
-            <option value="aceptacionPrematura">Aceptar en q8, antes de comprobar el retorno</option>
+            <option value="retornoIncorrecto">Aceptar un gateway de retorno incorrecto</option>
             <option value="renombrado">Cambiar sólo los nombres de los estados</option>
           </select>
         </label>
@@ -72,11 +73,13 @@ function ContenidoVerificacion({ automata }: { automata: DefinicionAutomata }) {
           <h4>A · Modelo actual</h4>
           <p>Estados de aceptación</p>
           <code>F<sub>A</sub> = {conjunto(automata.finalStates)}</code>
+          {tipo === "retornoIncorrecto" && variante && <div className="vm-transicion"><p>Transición original</p><code>δ(q8, GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER) = qError</code></div>}
         </article>
         <article className="vm-modelo vm-variante">
           <h4>B · Variante de prueba</h4>
-          <p>{tipo === "aceptacionPrematura" ? "Se agrega q8 a F; las transiciones se conservan." : "Se renombran los estados y sus referencias; los símbolos y conexiones se conservan."}</p>
+          <p>{tipo === "retornoIncorrecto" ? "Se cambia una transición de rechazo por aceptación. Q, Σ y F se conservan." : "Se renombran los estados y sus referencias; los símbolos y conexiones se conservan."}</p>
           {variante && <code>F<sub>B</sub> = {conjunto(variante.finalStates)}</code>}
+          {tipo === "retornoIncorrecto" && variante && <div className="vm-transicion"><p>Regresión deliberada</p><code>δ(q8, GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER) = qFinal</code></div>}
         </article>
       </div>
       {(error || construccion.error) && <p className="vm-alerta" role="alert">{error || construccion.error}</p>}
@@ -97,7 +100,10 @@ function ContenidoVerificacion({ automata }: { automata: DefinicionAutomata }) {
                 <p>A termina en <code>{resultado.final?.estadoA}</code>: <strong>{resultado.aceptaA ? "ACEPTAR" : "RECHAZAR"}</strong></p>
                 <p>B termina en <code>{resultado.final?.estadoB}</code>: <strong>{resultado.aceptaB ? "ACEPTAR" : "RECHAZAR"}</strong></p>
               </div>
-              {tipo === "aceptacionPrematura" && <p className="vm-explicacion">La variante admite una palabra que termina en q8, sin exigir RETORNO_OK. Es una entrada formal incompleta: no implica que el backend haya generado esa traza en una simulación.</p>}
+              {tipo === "retornoIncorrecto" && <>
+                <p className="vm-explicacion">B acepta el evento de gateway de retorno incorrecto que A rechaza. El algoritmo descubrió esta palabra a partir de las transiciones; no recibió un testigo prefijado. La comparación no infiere direcciones IP ni demuestra que sea la traza de tu última simulación.</p>
+                <p className="vm-explicacion">Ejemplo reproducible con el modelo de red actual: «Caso con error» configura PC2 con gateway 10.0.0.254 en lugar de Router1 eth1 (10.0.0.1). El backend genera la palabra completa que distingue A de esta variante B.</p>
+              </>}
             </>}
         </section>}
       </div>
@@ -127,7 +133,8 @@ function ContenidoVerificacion({ automata }: { automata: DefinicionAutomata }) {
             <p>F<sub>C</sub> = (F<sub>A</sub> × (Q<sub>B</sub> ∖ F<sub>B</sub>)) ∪ ((Q<sub>A</sub> ∖ F<sub>A</sub>) × F<sub>B</sub>)</p>
           </div>
           <p><strong>Por qué conserva la respuesta:</strong> por construcción, cada par representa lo que alcanzan A y B leyendo la misma palabra. C acepta precisamente las palabras donde sus decisiones difieren.</p>
-          <p><strong>Cómo se ejecuta:</strong> se exploran los pares alcanzables en memoria, registrando los ya visitados. No hace falta dibujar C completo ni probar todas las palabras una por una.</p>
+          <p><strong>Qué se reduce:</strong> la transformación computable toma las definiciones de A y B y define C, cuyo lenguaje es su diferencia simétrica.</p>
+          <p><strong>Cómo se ejecuta:</strong> el código combina la construcción implícita del producto con la prueba de vaciedad mediante alcanzabilidad. Genera pares al avanzar, registra los ya descubiertos y se detiene si encuentra una diferencia; no materializa todo C ni prueba todas las palabras una por una.</p>
           <p><strong>Por qué termina:</strong> hay una cantidad finita de pares de estados y cada par se visita una sola vez.</p>
           <p className="vm-aviso">Que C acepte significa «hay una diferencia entre los modelos». No significa «el paquete fue entregado».</p>
         </div>

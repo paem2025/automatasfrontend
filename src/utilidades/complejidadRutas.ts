@@ -6,6 +6,8 @@ export interface GrafoRouters {
   pesos: number[][];
 }
 
+export const MAX_VERTICES_ENUMERACION = 9;
+
 // n cuenta todos los vértices, incluidos los extremos A y B.
 function validarCantidad(n: number): void {
   if (!Number.isSafeInteger(n) || n < 2 || n > 1000) {
@@ -22,11 +24,14 @@ function validarGrafo(grafo: GrafoRouters, origen: number, destino: number): voi
   if (pesos.length !== n || pesos.some(fila => fila.length !== n)) {
     throw new Error("La matriz debe tener n filas y n columnas.");
   }
+  // Un camino simple tiene como máximo n−1 enlaces. El cociente entero exacto
+  // evita que incluso la suma de todos ellos salga del rango seguro de number.
+  const pesoMaximo = Number(BigInt(Number.MAX_SAFE_INTEGER) / BigInt(n - 1));
   for (let u = 0; u < n; u++) {
     for (let v = 0; v < n; v++) {
       const peso = pesos[u][v];
-      if (!Number.isFinite(peso) || peso < 0 || peso > Number.MAX_SAFE_INTEGER / n) {
-        throw new Error("Se requieren pesos finitos no negativos dentro del rango numérico seguro.");
+      if (!Number.isSafeInteger(peso) || peso < 0 || peso > pesoMaximo) {
+        throw new Error(`Se requieren pesos enteros no negativos de hasta ${pesoMaximo} para mantener sumas exactas.`);
       }
       if ((u === v && peso !== 0) || peso !== pesos[v][u]) {
         throw new Error("El modelo requiere diagonal cero y enlaces simétricos.");
@@ -55,11 +60,27 @@ export function crearGrafoRouters(n: number, semilla = 7): GrafoRouters {
   return { n, pesos };
 }
 
+export interface MejoraDijkstra {
+  destino: number;
+  anterior: number;
+  nueva: number;
+}
+
+export interface RondaDijkstra {
+  vertice: number;
+  distancia: number;
+  /** Sólo relajaciones que mejoraron una distancia; no todos los enlaces inspeccionados. */
+  mejoras: MejoraDijkstra[];
+  operacionesAcumuladas: number;
+}
+
 export interface ResultadoDijkstra {
   distancia: number;
   camino: number[];
   /** Orden en que Dijkstra fija (cierra) cada router. */
   orden: number[];
+  /** Datos registrados durante las rondas reales, para su reproducción posterior. */
+  rondas: RondaDijkstra[];
   operaciones: number;
 }
 
@@ -75,6 +96,7 @@ export function dijkstra(grafo: GrafoRouters, origen = 0, destino = grafo.n - 1)
   const previo = Array<number>(n).fill(-1);
   const cerrado = Array<boolean>(n).fill(false);
   const orden: number[] = [];
+  const rondas: RondaDijkstra[] = [];
   let operaciones = 0;
   dist[origen] = 0;
 
@@ -86,18 +108,22 @@ export function dijkstra(grafo: GrafoRouters, origen = 0, destino = grafo.n - 1)
     }
     cerrado[u] = true;
     orden.push(u);
+    const mejoras: MejoraDijkstra[] = [];
     for (let v = 0; v < n; v++) {
       operaciones++;
       if (!cerrado[v] && v !== u && dist[u] + pesos[u][v] < dist[v]) {
-        dist[v] = dist[u] + pesos[u][v];
+        const nueva = dist[u] + pesos[u][v];
+        mejoras.push({ destino: v, anterior: dist[v], nueva });
+        dist[v] = nueva;
         previo[v] = u;
       }
     }
+    rondas.push({ vertice: u, distancia: dist[u], mejoras, operacionesAcumuladas: operaciones });
   }
 
   const camino: number[] = [];
   for (let v = destino; v !== -1; v = previo[v]) camino.unshift(v);
-  return { distancia: dist[destino], camino, orden, operaciones };
+  return { distancia: dist[destino], camino, orden, rondas, operaciones };
 }
 
 export interface CaminoEvaluado {
@@ -110,6 +136,10 @@ export interface CaminoEvaluado {
  * El contador mide estas sumas; excluye enumeración, validación y gestión de memoria.
  */
 export function* caminosSimples(grafo: GrafoRouters, origen = 0, destino = grafo.n - 1): Generator<CaminoEvaluado> {
+  validarCantidad(grafo.n);
+  if (grafo.n > MAX_VERTICES_ENUMERACION) {
+    throw new Error(`La enumeración explícita admite hasta ${MAX_VERTICES_ENUMERACION} vértices; para más tamaños se usa la fórmula.`);
+  }
   validarGrafo(grafo, origen, destino);
   const visitado = Array<boolean>(grafo.n).fill(false);
   const camino = [origen];
@@ -154,7 +184,6 @@ export interface EvaluacionFuerzaBruta extends CaminoEvaluado {
 
 /** Traza para una reproducción didáctica: sin generador mutable dentro de setState. */
 export function trazarFuerzaBruta(grafo: GrafoRouters): EvaluacionFuerzaBruta[] {
-  if (grafo.n > 9) throw new Error("La reproducción admite hasta 9 vértices; para más tamaños se usa la fórmula.");
   const evaluaciones: EvaluacionFuerzaBruta[] = [];
   let mejor: CaminoEvaluado | null = null;
   let operaciones = 0;

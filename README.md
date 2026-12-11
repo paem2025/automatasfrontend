@@ -146,7 +146,8 @@ src/
 ## ¿Qué pasa si crece la red?
 
 Desde el centro de control se abre una proyección matemática independiente de la simulación.
-PC1 es el único origen: una prueba representa un par (destino, servicio), no un paquete ni un salto.
+PC1 es el único origen y no se incluye entre las PCs de las subredes de destino:
+una prueba representa un par (destino, servicio), no un paquete ni un salto.
 Comprobar **todos** los pares exige D × S pruebas; con un número fijo de servicios el costo es lineal en D.
 El recorrido inicial permite seleccionar 1, 50 y 100 subredes IPv4: primero /24, luego /16.
 Suponiendo ocupación completa y reservando red, broadcast y un gateway por subred, se obtienen
@@ -337,7 +338,10 @@ sistema no parezca una pagina plana de ejercicios.
 ## Reducibilidad: verificar modelo
 
 Después de una simulación, **Verificar modelo** compara el AFD de red de la
-respuesta con una copia renombrada o una variante que acepta antes del retorno.
+respuesta con una copia renombrada o una variante que acepta indebidamente un
+gateway de retorno incorrecto. La segunda introduce un defecto deliberado en
+una copia: cambia una transición de qError a qFinal, conservando Q, Σ y F; no
+modifica el modelo original ni simula de nuevo la red.
 La comparación sólo se ejecuta al presionar **Comparar**. Una búsqueda en el
 autómata producto decide equivalencia por vaciedad de la diferencia simétrica y,
 si encuentra una diferencia, devuelve una palabra testigo con ambos recorridos.
@@ -354,3 +358,10 @@ no alteran sus autómatas y no envían paquetes reales.
 
 Los supuestos, las cuentas y las conclusiones que sí se pueden defender están
 documentados en [docs/teoria-computacion.md](docs/teoria-computacion.md).
+
+El ejemplo de rutas usa costos enteros no negativos y registra las decisiones
+de cada ronda de Dijkstra. **Ver rondas de Dijkstra** muestra el vértice fijado,
+su distancia y las mejoras; **Mostrar resultado** permite saltar la animación.
+Los contadores son inspecciones y sumas, no tiempos de CPU. La búsqueda
+exhaustiva real está limitada a nueve vértices; para tamaños mayores se calculan
+fórmulas, sin enumerar sus caminos.

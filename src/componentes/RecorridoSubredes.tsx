@@ -43,6 +43,7 @@ export default function RecorridoSubredes({ paso, servicios, msPorPrueba, onCamb
         <GraficaSubredes prefijo={prefijo} subredes={subredes} servicios={servicios} onSeleccionar={n => irA(prefijo, n)} />
         <section className="pe-calculo" aria-label="Cuenta del punto seleccionado" aria-live="polite">
           <h3>{rotuloSubredes} /{prefijo} · Cuenta completa</h3>
+          <p className="pe-nota">Son subredes de destino: PC1 está fuera de ellas y no se incluye en las PCs contadas.</p>
           <p>Cada /{prefijo} tiene 2<sup>{32 - prefijo}</sup> = {formatearCantidad(direccionesPorSubred)} direcciones. Descontamos red, broadcast y una puerta de enlace: quedan <b>{formatearCantidad(pcsPorSubred)} PCs por subred</b> si se ocupan las demás direcciones.</p>
           {subredes > 1 && <p>{rotuloSubredes} × {formatearCantidad(pcsPorSubred)} PCs por subred = <b>{formatearCantidad(destinos)} destinos</b>.</p>}
           <p className="pe-resultado">{formatearCantidad(destinos)} destinos × {servicios} {servicios === 1 ? "servicio" : "servicios"} = <strong><span data-testid="pruebas-proyectadas">{formatearCantidad(pruebas)}</span> pruebas</strong></p>

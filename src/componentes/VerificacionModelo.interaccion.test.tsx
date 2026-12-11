@@ -8,7 +8,7 @@ import ModalEmergente from "./ModalEmergente";
 import VerificacionModelo from "./VerificacionModelo";
 
 const estados = ["q0", "q8", "qFinal", "qError"];
-const alfabeto = ["DESTINO_ALCANZADO", "RETORNO_OK"];
+const alfabeto = ["DESTINO_ALCANZADO", "RETORNO_OK", "GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER"];
 const automata: DefinicionAutomata = {
   id: "red-interaccion",
   name: "Modelo completo para comprobar la interfaz",
@@ -75,11 +75,12 @@ describe("interacción con el verificador de equivalencia", () => {
     await pulsar("Comparar");
     expect(comparar).toHaveBeenCalledTimes(1);
     const calculado = comparar.mock.results[0].value as motor.ResultadoEquivalencia;
-    expect(calculado.palabraTestigo).toEqual(["DESTINO_ALCANZADO"]);
+    expect(calculado.palabraTestigo).toEqual(["DESTINO_ALCANZADO", "GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER"]);
     expect(contenedor.querySelector(".vm-resultado h3")?.textContent).toBe("Diferencia encontrada");
     expect(contenedor.querySelector(".vm-palabra")?.textContent).toContain("DESTINO_ALCANZADO");
-    expect(contenedor.querySelector(".vm-decisiones")?.textContent).toContain("A termina en q8: RECHAZAR");
-    expect(contenedor.querySelector(".vm-decisiones")?.textContent).toContain("B termina en q8: ACEPTAR");
+    expect(contenedor.querySelector(".vm-decisiones")?.textContent).toContain("A termina en qError: RECHAZAR");
+    expect(contenedor.querySelector(".vm-decisiones")?.textContent).toContain("B termina en qFinal: ACEPTAR");
+    expect(contenedor.querySelector(".vm-explicacion")?.textContent).toContain("no infiere direcciones IP");
   });
 
   it("recorre los pares en ambos sentidos y sólo presenta aceptación o rechazo al terminar la palabra", async () => {
@@ -88,25 +89,33 @@ describe("interacción con el verificador de equivalencia", () => {
     await pulsar("Ver diferencia paso a paso");
     const recorrido = contenedor.querySelector(".vm-recorrido")!;
 
-    expect(recorrido.textContent).toContain("Inicio · 0 de 1 símbolos leídos");
+    expect(recorrido.textContent).toContain("Inicio · 0 de 2 símbolos leídos");
     expect(recorrido.querySelector(".vm-par")?.textContent).toContain("(q0, q0)");
     expect(boton("Anterior", recorrido).disabled).toBe(true);
     expect(recorrido.querySelectorAll(".vm-acepta, .vm-rechaza")).toHaveLength(0);
     expect(recorrido.textContent).toContain("La palabra todavía no terminó");
 
     await pulsar("Siguiente", recorrido);
-    expect(recorrido.textContent).toContain("Paso 1 · 1 de 1 símbolos leídos");
+    expect(recorrido.textContent).toContain("Paso 1 · 1 de 2 símbolos leídos");
     expect(recorrido.querySelector(".vm-lectura")?.textContent).toContain("DESTINO_ALCANZADO");
     expect(recorrido.querySelector(".vm-par")?.textContent).toContain("(q8, q8)");
+    expect(recorrido.querySelectorAll(".vm-acepta, .vm-rechaza")).toHaveLength(0);
+
+    await pulsar("Siguiente", recorrido);
+    expect(recorrido.textContent).toContain("Paso 2 · 2 de 2 símbolos leídos");
+    expect(recorrido.querySelector(".vm-lectura")?.textContent).toContain("GATEWAY_DESTINO_NO_CORRESPONDE_ROUTER");
+    expect(recorrido.querySelector(".vm-par")?.textContent).toContain("(qError, qFinal)");
     expect(recorrido.querySelector(".vm-rechaza")?.textContent).toBe("RECHAZAR");
     expect(recorrido.querySelector(".vm-acepta")?.textContent).toBe("ACEPTAR");
     expect(recorrido.textContent).toContain("C acepta esta palabra: demuestra una diferencia");
     expect(boton("Siguiente", recorrido).disabled).toBe(true);
 
     await pulsar("Anterior", recorrido);
-    expect(recorrido.querySelector(".vm-par")?.textContent).toContain("(q0, q0)");
+    expect(recorrido.querySelector(".vm-par")?.textContent).toContain("(q8, q8)");
     expect(recorrido.querySelectorAll(".vm-acepta, .vm-rechaza")).toHaveLength(0);
     expect(boton("Siguiente", recorrido).disabled).toBe(false);
+    await pulsar("Anterior", recorrido);
+    expect(recorrido.querySelector(".vm-par")?.textContent).toContain("(q0, q0)");
   });
 
   it("invalida el resultado al elegir otra variante y calcula equivalencia al comparar el renombrado", async () => {
@@ -124,6 +133,20 @@ describe("interacción con el verificador de equivalencia", () => {
     expect(contenedor.querySelector(".vm-resultado h3")?.textContent).toBe("Modelos equivalentes");
     expect(contenedor.querySelector(".vm-palabra")).toBeNull();
     expect(contenedor.textContent).not.toContain("Ver diferencia paso a paso");
+  });
+
+  it("explica una estructura incompatible sin inventar la transición y permite comparar el renombrado", async () => {
+    await montar({ ...automata, finalStates: [] });
+    expect(boton("Comparar").disabled).toBe(true);
+    expect(contenedor.querySelector('[role="alert"]')?.textContent).toContain("La variante requiere");
+    expect(contenedor.querySelector(".vm-transicion")).toBeNull();
+    expect(contenedor.querySelector(".vm-resultado")).toBeNull();
+
+    await seleccionar("renombrado");
+    expect(boton("Comparar").disabled).toBe(false);
+    expect(contenedor.querySelector('[role="alert"]')).toBeNull();
+    await pulsar("Comparar");
+    expect(contenedor.querySelector(".vm-resultado h3")?.textContent).toBe("Modelos equivalentes");
   });
 
   it("reinicia la comparación y cierra el detalle si cambia la definición aunque conserve el id", async () => {

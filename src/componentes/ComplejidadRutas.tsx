@@ -1,7 +1,7 @@
 import { type ReactElement, useEffect, useMemo, useState } from "react";
 import {
   contarEvaluacionesCompletas, contarCaminosSimples, crearGrafoRouters, dijkstra, formatearGrande,
-  formatearTiempoOperaciones, operacionesDijkstra, operacionesFuerzaBruta, trazarFuerzaBruta
+  formatearTiempoOperaciones, MAX_VERTICES_ENUMERACION, operacionesDijkstra, operacionesFuerzaBruta, trazarFuerzaBruta
 } from "../utilidades/complejidadRutas";
 import "./modulosTeoria.css";
 
@@ -11,6 +11,12 @@ const MULTIPLICADORES = [1, 10, 100, 1000];
 const TAMANIOS_TABLA = [5, 10, 15, 20, 30, 50];
 
 const nombreVertice = (v: number, n: number) => v === 0 ? "A" : v === n - 1 ? "B" : `R${v}`;
+const mostrarDistancia = (distancia: number) => distancia === Infinity ? "∞" : String(distancia);
+
+function duracionReproduccion(cuadros: number): string {
+  const segundos = Math.ceil(cuadros * 0.16);
+  return segundos < 60 ? `${segundos} s` : `${Math.floor(segundos / 60)} min ${segundos % 60} s`;
+}
 
 function posiciones(n: number) {
   return Array.from({ length: n }, (_, i) => {
@@ -83,6 +89,7 @@ export default function ComplejidadRutas() {
   const fuerzaTermino = caminosHechos === trazaFuerza.length;
   const terminado = presupuestoAcumulado >= finReproduccion;
   const activo = corriendo && !terminado;
+  const cuadrosRestantes = Math.ceil((finReproduccion - presupuestoAcumulado) / (opsPorNodo * multiplicador));
 
   function reiniciar() {
     setCorriendo(false);
@@ -103,6 +110,11 @@ export default function ComplejidadRutas() {
   const nodosCerrados = Math.floor(opsDijkstraHechas / opsPorNodo);
   const dijkstraTermino = nodosCerrados >= n;
   const cerrados = new Set(resultadoDijkstra.orden.slice(0, nodosCerrados));
+  const rondasReveladas = resultadoDijkstra.rondas.slice(0, nodosCerrados);
+  const ultimaRonda = rondasReveladas.at(-1);
+  const enlacesMejorados = new Set(ultimaRonda?.mejoras.map(mejora =>
+    [ultimaRonda.vertice, mejora.destino].sort((a, b) => a - b).join("-")
+  ));
   const caminoDijkstra = dijkstraTermino ? aristasDeCamino(resultadoDijkstra.camino) : new Set<string>();
   const porcentajeFuerza = Number((BigInt(operacionesFuerzaHechas) * 10000n) / totalOpsFuerza) / 100;
   const maxLogaritmo = Math.log10(Number(operacionesFuerzaBruta(TAMANIOS_TABLA.at(-1)!)));
@@ -111,7 +123,7 @@ export default function ComplejidadRutas() {
     <div className="mt-modulo">
       <p className="mt-intro">
         Mismo problema, dos algoritmos: encontrar la ruta más barata de <strong>A</strong> a <strong>B</strong> en una malla
-        completa con pesos no negativos. <strong>n cuenta todos los vértices, incluidos A y B</strong>.
+        completa con pesos enteros no negativos. <strong>n cuenta todos los vértices, incluidos A y B</strong>.
         No se modifica la topología del simulador: este es un ejemplo separado de algoritmos sobre grafos.
       </p>
       <p className="mt-intro">
@@ -123,7 +135,7 @@ export default function ComplejidadRutas() {
       <div className="mt-controles">
         <label className="mt-rango mt-grupo">
           Vértices totales (A y B incluidos): <strong>{n}</strong>
-          <input aria-label="Vértices totales" type="range" min={4} max={9} value={n} onChange={e => { const valor = Number(e.target.value); setN(valor); reiniciar(); }} />
+          <input aria-label="Vértices totales" type="range" min={4} max={MAX_VERTICES_ENUMERACION} value={n} onChange={e => { const valor = Number(e.target.value); setN(valor); reiniciar(); }} />
         </label>
         <label className="mt-rango mt-grupo">
           Unidades contadas por cuadro
@@ -135,9 +147,14 @@ export default function ComplejidadRutas() {
           <button type="button" className="hub-button hub-primary" disabled={terminado} onClick={() => setCorriendo(c => !c)}>
             {terminado ? "Finalizado" : activo ? "Pausar" : presupuestoAcumulado === 0 ? "Iniciar comparación" : "Continuar"}
           </button>
+          <button type="button" className="hub-button" disabled={terminado} onClick={() => { setCorriendo(false); setPresupuestoAcumulado(finReproduccion); }}>Mostrar resultado</button>
           <button type="button" className="hub-button" onClick={() => reiniciar()}>Reiniciar</button>
         </div>
       </div>
+      <p className="mt-cifras" data-testid="tiempo-reproduccion">
+        Reproducción restante a esta velocidad: aproximadamente {duracionReproduccion(cuadrosRestantes)}.
+        {" "}«Mostrar resultado» salta la animación precalculada; no acelera ni mide el cálculo de CPU.
+      </p>
 
       <div className="mt-carrera">
         <section className={`mt-carril ${dijkstraTermino ? "mt-carril-listo" : ""}`}>
@@ -145,7 +162,7 @@ export default function ComplejidadRutas() {
             <h3>Dijkstra</h3>
             <span className="mt-chip mt-chip-ok">O(n²) · polinomial</span>
           </header>
-          <Grafo n={n} pesos={grafo.pesos} cerrados={cerrados} resaltado={new Set()} mejor={caminoDijkstra} claseResaltado="" />
+          <Grafo n={n} pesos={grafo.pesos} cerrados={cerrados} resaltado={dijkstraTermino ? new Set() : enlacesMejorados} mejor={caminoDijkstra} claseResaltado="mt-arista-relajada" />
           <div className="mt-barra" role="progressbar" aria-label="Progreso de Dijkstra" aria-valuemin={0} aria-valuemax={resultadoDijkstra.operaciones} aria-valuenow={opsDijkstraHechas}><div style={{ width: `${(opsDijkstraHechas / resultadoDijkstra.operaciones) * 100}%` }} /></div>
           <p className="mt-cifras" data-testid="cifras-dijkstra">
             {formatearGrande(BigInt(opsDijkstraHechas))} / {formatearGrande(BigInt(resultadoDijkstra.operaciones))} inspecciones ·
@@ -154,6 +171,35 @@ export default function ComplejidadRutas() {
           <p className="mt-veredicto mt-veredicto-entregado">
             {dijkstraTermino ? `¡Listo! Costo mínimo ${resultadoDijkstra.distancia}: ${resultadoDijkstra.camino.map(v => nombreVertice(v, n)).join(" → ")}` : "Fija el vértice pendiente con menor distancia; en esta versión realiza todos los barridos."}
           </p>
+          <p className="mt-cifras" data-testid="ronda-dijkstra">
+            {ultimaRonda
+              ? `Ronda ${nodosCerrados}/${n}: fija ${nombreVertice(ultimaRonda.vertice, n)} con distancia ${ultimaRonda.distancia}; ${ultimaRonda.mejoras.length} mejoras de distancia.`
+              : "A empieza con distancia 0; los demás vértices, con ∞. Aún no se revelaron rondas."}
+          </p>
+          <details className="mt-detalle-rondas">
+            <summary>Ver rondas de Dijkstra ({rondasReveladas.length}/{n})</summary>
+            <p>Registro del cálculo real, revelado por rondas. Cada ronda elige el pendiente de menor distancia y prueba sus enlaces; sólo se listan las mejoras. Las aristas azules muestran las mejoras de la última ronda, no la ruta final.</p>
+            {rondasReveladas.length > 0 ? (
+              <table className="mt-tabla mt-tabla-rondas">
+                <caption>Rondas reveladas; distancia desde A y cambios de distancia tentativa.</caption>
+                <thead><tr><th>Ronda</th><th>Fijado</th><th>Distancia</th><th>Mejoras (antes → después)</th></tr></thead>
+                <tbody>
+                  {rondasReveladas.map((ronda, indice) => (
+                    <tr key={ronda.vertice}>
+                      <td>{indice + 1}</td>
+                      <td>{nombreVertice(ronda.vertice, n)}</td>
+                      <td>{ronda.distancia}</td>
+                      <td>{ronda.mejoras.length === 0 ? "Sin mejoras" : (
+                        <ul>{ronda.mejoras.map(mejora => (
+                          <li key={mejora.destino}>{nombreVertice(mejora.destino, n)}: {mostrarDistancia(mejora.anterior)} → {mejora.nueva}</li>
+                        ))}</ul>
+                      )}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : <p>Iniciá la comparación o mostrá el resultado para consultar las rondas.</p>}
+          </details>
         </section>
 
         <section className={`mt-carril ${fuerzaTermino ? "mt-carril-listo" : ""}`}>
@@ -230,7 +276,7 @@ export default function ComplejidadRutas() {
             <p>Caminos = Σ desde k=0 hasta n−2 de P(n−2,k), de orden Θ((n−2)!).</p>
             <p>Sumas = Σ desde k=0 hasta n−2 de P(n−2,k)·(k+1), de orden Θ((n−1)!). Cada camino con k intermedios tiene k+1 enlaces.</p>
             <p>Para n=7: {String(contarCaminosSimples(7))} caminos, {String(operacionesFuerzaBruta(7))} sumas y {String(operacionesDijkstra(7))} inspecciones de Dijkstra. Se evalúan todos los caminos, sin poda.</p>
-            <p>El conteo abstrae costos de representación y aritmética; los pesos son números pequeños no negativos. No mide tiempo total de JavaScript. La versión de Dijkstra continúa hasta fijar todos los vértices, aunque B ya haya sido alcanzado.</p>
+            <p>El conteo abstrae costos de representación y aritmética; los pesos son enteros no negativos y sus sumas se mantienen exactas. No mide tiempo total de JavaScript ni incluye registrar la traza. La versión de Dijkstra continúa hasta fijar todos los vértices, aunque B ya haya sido alcanzado.</p>
           </details>
         </article>
         <article>

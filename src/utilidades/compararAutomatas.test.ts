@@ -143,6 +143,45 @@ describe("compararAutomatas", () => {
     expect(b).toEqual(originalB);
   });
 
+  it("coincide con enumeración exhaustiva en 300 pares pequeños reproducibles", () => {
+    let semilla = 1729;
+    const aleatorio = (limite: number) => {
+      semilla = (Math.imul(semilla, 1664525) + 1013904223) >>> 0;
+      return semilla % limite;
+    };
+    const generar = () => {
+      const estados = Array.from({ length: 1 + aleatorio(3) }, (_valor, indice) => `r${indice}`);
+      return crearAutomata(estados, ["x", "y"], estados.filter(() => aleatorio(3) === 0),
+        () => estados[aleatorio(estados.length)], estados[aleatorio(estados.length)]);
+    };
+    // Un testigo mínimo no repite pares: basta enumerar longitudes < |QA|·|QB|.
+    // El oráculo reproduce palabras, sin reutilizar la búsqueda de pares del motor.
+    const testigoPorEnumeracion = (a: DefinicionAutomata, b: DefinicionAutomata) => {
+      let palabras: string[][] = [[]];
+      for (let longitud = 0; longitud < a.states.length * b.states.length; longitud += 1) {
+        for (const palabra of palabras) {
+          if (acepta(a, palabra) !== acepta(b, palabra)) return palabra;
+        }
+        palabras = palabras.flatMap((palabra) => a.alphabet.map((simbolo) => [...palabra, simbolo]));
+      }
+      return null;
+    };
+    for (let caso = 0; caso < 300; caso += 1) {
+      const a = generar();
+      const b = caso % 5 === 0 ? crearVarianteRed(a, "renombrado") : generar();
+      const esperado = testigoPorEnumeracion(a, b);
+      const resultado = compararAutomatas(a, b);
+      expect(resultado.equivalentes, `par ${caso}`).toBe(esperado === null);
+      expect(resultado.paresVisitados.length).toBeLessThanOrEqual(a.states.length * b.states.length);
+      if (esperado === null) {
+        expect(resultado.palabraTestigo).toBeNull();
+      } else {
+        expect(resultado.palabraTestigo).toHaveLength(esperado.length);
+        expect(acepta(a, resultado.palabraTestigo!)).not.toBe(acepta(b, resultado.palabraTestigo!));
+      }
+    }
+  });
+
   const invalidos: [string, (modelo: DefinicionAutomata) => void, RegExp][] = [
     ["sin estados", (a) => { a.states = []; }, /al menos un estado/],
     ["estado duplicado", (a) => { a.states.push("s"); }, /estados duplicados/],

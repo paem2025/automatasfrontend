@@ -2,10 +2,96 @@ import { describe, expect, it } from "vitest";
 import {
   contarCaminosSimples, crearGrafoRouters, dijkstra, formatearGrande, formatearTiempoOperaciones,
   fuerzaBruta, operacionesDijkstra, operacionesFuerzaBruta, caminosSimples,
-  trazarFuerzaBruta, contarEvaluacionesCompletas
+  trazarFuerzaBruta, contarEvaluacionesCompletas, type GrafoRouters
 } from "./complejidadRutas";
 
+// Oráculo independiente: programación dinámica de todos los pares, sin usar
+// Dijkstra, su traza ni el generador/enumerador de caminos del producto.
+function floydWarshall(grafo: GrafoRouters): number[][] {
+  const distancias = grafo.pesos.map(fila => [...fila]);
+  for (let k = 0; k < grafo.n; k++) {
+    for (let i = 0; i < grafo.n; i++) {
+      for (let j = 0; j < grafo.n; j++) {
+        distancias[i][j] = Math.min(distancias[i][j], distancias[i][k] + distancias[k][j]);
+      }
+    }
+  }
+  return distancias;
+}
+
+function contrastarTodosLosPares(grafo: GrafoRouters) {
+  const esperado = floydWarshall(grafo);
+  for (let origen = 0; origen < grafo.n; origen++) {
+    for (let destino = 0; destino < grafo.n; destino++) {
+      if (origen === destino) continue;
+      const rapido = dijkstra(grafo, origen, destino);
+      const candidatos = [...caminosSimples(grafo, origen, destino)];
+      const costoReconstruido = rapido.camino.slice(1).reduce((suma, v, i) => suma + grafo.pesos[rapido.camino[i]][v], 0);
+      expect({
+        dijkstra: rapido.distancia,
+        exhaustivo: Math.min(...candidatos.map(candidato => candidato.costo)),
+        costoReconstruido,
+        origen: rapido.camino[0], destino: rapido.camino.at(-1),
+        caminoSimple: new Set(rapido.camino).size === rapido.camino.length,
+      }, JSON.stringify({ grafo, origen, destino })).toEqual({
+        dijkstra: esperado[origen][destino], exhaustivo: esperado[origen][destino],
+        costoReconstruido: esperado[origen][destino], origen, destino, caminoSimple: true,
+      });
+    }
+  }
+}
+
 describe("Dijkstra frente a fuerza bruta", () => {
+  it("coincide con Floyd-Warshall en todos los K4 con pesos 0, 1 o 2, para cualquier par de extremos", () => {
+    for (let codificacion = 0; codificacion < 3 ** 6; codificacion++) {
+      let restante = codificacion;
+      const pesos = Array.from({ length: 4 }, () => Array<number>(4).fill(0));
+      for (let i = 0; i < 4; i++) {
+        for (let j = i + 1; j < 4; j++) {
+          pesos[i][j] = pesos[j][i] = restante % 3;
+          restante = Math.floor(restante / 3);
+        }
+      }
+      contrastarTodosLosPares({ n: 4, pesos });
+    }
+  });
+
+  it("contrasta grafos deterministas ajenos al generador visual y extremos alternativos", () => {
+    let estado = 123456789;
+    const siguiente = () => (estado = (Math.imul(estado, 1664525) + 1013904223) >>> 0);
+    for (let n = 2; n <= 7; n++) {
+      for (let caso = 0; caso < 4; caso++) {
+        const pesos = Array.from({ length: n }, () => Array<number>(n).fill(0));
+        for (let i = 0; i < n; i++) {
+          for (let j = i + 1; j < n; j++) pesos[i][j] = pesos[j][i] = siguiente() % 31;
+        }
+        contrastarTodosLosPares({ n, pesos });
+      }
+    }
+  });
+
+  it("registra las relajaciones reales y puede fijar vértices fuera del orden numérico", () => {
+    const grafo = { n: 4, pesos: [[0, 10, 1, 20], [10, 0, 1, 2], [1, 1, 0, 8], [20, 2, 8, 0]] };
+    const resultado = dijkstra(grafo);
+    expect(resultado.orden).toEqual([0, 2, 1, 3]);
+    expect(resultado.camino).toEqual([0, 2, 1, 3]);
+    expect(resultado.distancia).toBe(4);
+    expect(resultado.rondas).toEqual([
+      { vertice: 0, distancia: 0, operacionesAcumuladas: 8, mejoras: [
+        { destino: 1, anterior: Infinity, nueva: 10 },
+        { destino: 2, anterior: Infinity, nueva: 1 },
+        { destino: 3, anterior: Infinity, nueva: 20 },
+      ] },
+      { vertice: 2, distancia: 1, operacionesAcumuladas: 16, mejoras: [
+        { destino: 1, anterior: 10, nueva: 2 }, { destino: 3, anterior: 20, nueva: 9 },
+      ] },
+      { vertice: 1, distancia: 2, operacionesAcumuladas: 24, mejoras: [{ destino: 3, anterior: 9, nueva: 4 }] },
+      { vertice: 3, distancia: 4, operacionesAcumuladas: 32, mejoras: [] },
+    ]);
+    expect(resultado.rondas.at(-1)?.operacionesAcumuladas).toBe(resultado.operaciones);
+    expect(resultado.rondas.map(ronda => ronda.vertice)).toEqual(resultado.orden);
+  });
+
   it.each([4, 5, 6, 7, 8])("ambos encuentran la misma distancia mínima con %i routers", n => {
     const grafo = crearGrafoRouters(n);
     const rapido = dijkstra(grafo);
@@ -71,6 +157,35 @@ describe("Dijkstra frente a fuerza bruta", () => {
       expect(() => contarEvaluacionesCompletas(traza, presupuesto)).toThrow();
     }
     expect(() => trazarFuerzaBruta(crearGrafoRouters(10))).toThrow(/hasta 9/);
+  });
+
+  it("acota toda enumeración explícita, pero conserva las proyecciones y Dijkstra para tamaños mayores", () => {
+    const grande = crearGrafoRouters(10);
+    expect(() => [...caminosSimples(grande)]).toThrow(/hasta 9/);
+    expect(() => fuerzaBruta(grande)).toThrow(/hasta 9/);
+    expect(() => trazarFuerzaBruta(grande)).toThrow(/hasta 9/);
+    expect(dijkstra(grande).operaciones).toBe(200);
+    expect(contarCaminosSimples(1000)).toBeGreaterThan(0n);
+    expect(operacionesFuerzaBruta(1000)).toBe(998n * contarCaminosSimples(1000) + 1n);
+  });
+
+  it("mantiene exactos los costos enteros en el límite y rechaza fracciones que pueden ocultar un mínimo", () => {
+    for (const n of [2, 3, 4, 9]) {
+      const maximo = Number(BigInt(Number.MAX_SAFE_INTEGER) / BigInt(n - 1));
+      const grafo = { n, pesos: Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => i === j ? 0 : maximo)) };
+      expect(dijkstra(grafo).distancia).toBe(maximo);
+      for (const candidato of caminosSimples(grafo)) {
+        expect(BigInt(candidato.costo)).toBe(BigInt(maximo) * BigInt(candidato.camino.length - 1));
+      }
+      grafo.pesos[0][1] = grafo.pesos[1][0] = maximo + 1;
+      expect(() => dijkstra(grafo)).toThrow(/enteros no negativos/);
+      expect(() => fuerzaBruta(grafo)).toThrow(/enteros no negativos/);
+    }
+    // La ruta indirecta cuesta exactamente 1−2^-54, pero number redondea su
+    // suma a 1: ambos algoritmos coincidirían en el costo sin ser exactos.
+    const fracciones = { n: 3, pesos: [[0, 0.5, 1], [0.5, 0, 0.49999999999999994], [1, 0.49999999999999994, 0]] };
+    expect(() => dijkstra(fracciones)).toThrow(/enteros no negativos/);
+    expect(() => [...caminosSimples(fracciones)]).toThrow(/enteros no negativos/);
   });
 
   it("acepta enlaces de costo cero y rechaza grafos fuera de los supuestos", () => {

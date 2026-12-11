@@ -13,6 +13,7 @@
 .vm-modelos { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .7rem; }
 .vm-modelo { display: grid; gap: .35rem; align-content: start; border: 1px solid var(--panel-border, #294153); border-radius: .65rem; padding: .8rem; min-width: 0; background: #0c1e2c; }
 .vm-variante { border-color: #48677f; }
+.vm-transicion { display: grid; gap: .3rem; border-top: 1px solid var(--panel-border, #294153); padding-top: .5rem; font-size: .85rem; }
 .vm-pendiente { padding: .8rem; border-left: 3px solid #557c9d; background: #102234; color: var(--text-muted, #abc1d6); font-size: .9rem; }
 .vm-alerta { padding: .7rem; border: 1px solid #b95b67; border-radius: .5rem; background: #32212a; }
 .vm-resultado { display: grid; gap: .55rem; padding: .9rem; border: 1px solid; border-radius: .7rem; }

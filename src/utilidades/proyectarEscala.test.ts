@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   cantidadesSubredes, escenariosEscala, formatearCantidad, formatearDuracion, formatearSegundos,
-  prefijosComparacion, proyectarEscala, proyectarSubredes
+  prefijosComparacion, proyectarEscala, proyectarSubredes,
+  type CantidadSubredes, type IdEscenarioEscala, type PrefijoComparacion
 } from "./proyectarEscala";
 
 describe("comparación de subredes IPv4 a capacidad, con PC1 como único origen", () => {
@@ -30,6 +31,14 @@ describe("comparación de subredes IPv4 a capacidad, con PC1 como único origen"
       expect(cincuenta.pruebas).toBe(50n * una.pruebas);
       expect(cien.pruebas).toBe(2n * cincuenta.pruebas);
     }
+  });
+
+  it.each([0, -1, 8, 23, 32, 24.5, NaN, Infinity])("rechaza un prefijo fuera de la comparación: %s", prefijo => {
+    expect(() => proyectarSubredes(prefijo as PrefijoComparacion, 1, 1)).toThrow(RangeError);
+  });
+
+  it.each([0, -1, 2, 10, 101, 1.5, NaN, Infinity])("rechaza una cantidad de subredes no admitida: %s", subredes => {
+    expect(() => proyectarSubredes(24, subredes as CantidadSubredes, 1)).toThrow(RangeError);
   });
 });
 
@@ -90,10 +99,23 @@ describe("proyección de una PC hacia muchos destinos y servicios", () => {
   it.each([0, -1, 0.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])("descarta un parámetro inválido: %s", n => {
     expect(() => proyectarEscala("actual", n)).toThrow(RangeError);
     expect(() => proyectarEscala("actual", 1, n)).toThrow(RangeError);
+    expect(() => proyectarSubredes(24, 1, n)).toThrow(RangeError);
+    expect(() => proyectarSubredes(24, 1, 1, n)).toThrow(RangeError);
+  });
+
+  it("rechaza un escenario desconocido en lugar de inventar un resultado", () => {
+    expect(() => proyectarEscala("inexistente" as IdEscenarioEscala, 1)).toThrow(RangeError);
   });
 });
 
 describe("duraciones de las proyecciones", () => {
+  it("permite una duración cero, pero rechaza duraciones negativas", () => {
+    expect(formatearSegundos(0n)).toBe("0 s");
+    expect(formatearDuracion(0n)).toBe("0 ms");
+    expect(() => formatearSegundos(-1n)).toThrow(RangeError);
+    expect(() => formatearDuracion(-1n)).toThrow(RangeError);
+  });
+
   it("convierte ms a segundos exactos, incluso para una /64 con tres servicios", () => {
     expect(formatearSegundos(100n)).toBe("0,1 s");
     expect(formatearSegundos(510_000n)).toBe("510 s");

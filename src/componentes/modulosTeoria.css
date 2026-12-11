@@ -45,6 +45,7 @@
 .mt-svg-grafo { max-height: 260px; }
 .mt-arista { stroke: #27425e; stroke-width: 1; transition: stroke 120ms; }
 .mt-arista-probando { stroke: var(--warn); stroke-width: 3; }
+.mt-arista-relajada { stroke: var(--active); stroke-width: 3; }
 .mt-arista-mejor { stroke: var(--ok); stroke-width: 4; filter: drop-shadow(0 0 4px rgba(54, 203, 145, .8)); }
 .mt-vertice circle { fill: #13283d; stroke: #5d84aa; stroke-width: 2; transition: fill 250ms, stroke 250ms; }
 .mt-vertice text { fill: #e4f0ff; font-size: 11px; font-weight: bold; }
@@ -55,6 +56,14 @@
 .mt-barra div { height: 100%; background: var(--ok); transition: width 150ms linear; }
 .mt-barra-lenta div { background: linear-gradient(90deg, var(--warn), var(--error)); }
 .mt-cifras { font-size: .8rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.mt-detalle-rondas { min-width: 0; font-size: .8rem; color: var(--text-muted); }
+.mt-detalle-rondas summary { cursor: pointer; color: var(--text-main); padding: .3rem 0; }
+.mt-detalle-rondas summary:focus-visible { outline: 2px solid var(--active); outline-offset: 3px; }
+.mt-detalle-rondas > p { line-height: 1.4; margin: .35rem 0; }
+.mt-tabla-rondas { table-layout: fixed; font-size: .76rem; }
+.mt-tabla-rondas th, .mt-tabla-rondas td { padding: .3rem .2rem; vertical-align: top; overflow-wrap: anywhere; }
+.mt-tabla-rondas th:last-child { width: 46%; }
+.mt-tabla-rondas ul { margin: 0; padding-left: .85rem; }
 
 @media (max-width: 860px) {
   .mt-carrera, .mt-teoria { grid-template-columns: minmax(0, 1fr); }
